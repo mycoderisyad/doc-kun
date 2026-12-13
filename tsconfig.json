@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/contracts" },
+    { "path": "packages/visual" },
+    { "path": "packages/publishing" },
+    { "path": "packages/core" },
+    { "path": "apps/mcp" },
+    { "path": "apps/cli" },
+    { "path": "apps/server" }
+  ]
+}

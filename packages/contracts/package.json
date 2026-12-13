@@ -1,0 +1,17 @@
+{
+  "name": "@doc-kun/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./timeline": { "source": "./src/timeline.ts", "types": "./dist/timeline.d.ts", "import": "./dist/timeline.js" },
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": { "zod": "4.6.7" }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@doc-kun/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./access": { "source": "./src/access.ts", "types": "./dist/access.d.ts", "default": "./dist/access.js" }
+  },
+  "dependencies": {
+    "@doc-kun/contracts": "workspace:*",
+    "@doc-kun/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

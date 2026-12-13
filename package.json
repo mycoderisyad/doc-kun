@@ -1,0 +1,39 @@
+{
+  "name": "doc-kun",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first, evidence-bound, version-aware documentation engine.",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "doc-kun": "node apps/cli/dist/main.js",
+    "demo": "pnpm build && node scripts/demo.ts",
+    "dev": "pnpm build && node apps/server/dist/main.js",
+    "build:ts": "tsc -b tsconfig.json",
+    "build": "pnpm build:ts && pnpm --filter @doc-kun/studio build",
+    "typecheck": "tsc -b tsconfig.json --pretty && tsc -p tsconfig.test.json",
+    "typecheck:studio": "pnpm --filter @doc-kun/studio typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:e2e": "pnpm build:ts && vitest run --config vitest.e2e.config.ts",
+    "test:integration": "pnpm build:ts && vitest run --config vitest.integration.config.ts",
+    "bench": "pnpm build:ts && node benchmarks/run.mjs",
+    "smoke:subq": "pnpm build:ts && node scripts/smoke-subq.ts",
+    "fixture:setup": "node --experimental-strip-types scripts/fixture-setup.ts"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.75.0",
+    "@eslint/js": "10.0.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "@types/node": "24.19.5",
+    "zod": "4.6.7"
+  }
+}

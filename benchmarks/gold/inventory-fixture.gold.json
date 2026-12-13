@@ -1,0 +1,45 @@
+{
+  "$comment": "Hand-written gold labels for the synthetic inventory fixture (scripts/fixture-setup.ts), authored from the fixture source by the implementer. Disclosure: written after earlier live model runs on this fixture had been seen; not blind. Fact matching in run.mjs is a lexical proxy (all token groups must appear in one published claim), not a semantic judgement.",
+  "snapshot": "v1.1.0",
+  "baseline": "v1.0.0",
+  "facts": [
+    { "id": "F01", "text": "addStock validates the quantity with validateQuantity", "all": [["addStock"], ["validateQuantity"]] },
+    { "id": "F02", "text": "addStock throws for an unknown product id", "all": [["addStock"], ["Unknown product"]] },
+    { "id": "F03", "text": "validateQuantity requires a whole number of at least 1", "all": [["validateQuantity"], ["at least 1", "whole number", "isInteger"]] },
+    { "id": "F04", "text": "totalUnits sums product stock", "all": [["totalUnits"], ["sum", "reduce", "total"]] },
+    { "id": "F05", "text": "formatQuantity renders singular/plural units", "all": [["formatQuantity"], ["unit"]] },
+    { "id": "F06", "text": "the stock entry submit button is labelled Record stock", "all": [["Record stock"], ["button", "save-stock", "submit"]] },
+    { "id": "F07", "text": "StockEntry shows a quantity error alert", "all": [["quantity-error", "role=\"alert\"", "alert"]] },
+    { "id": "F08", "text": "route /stock renders StockEntry", "all": [["/stock"], ["StockEntry"]] },
+    { "id": "F09", "text": "App renders InventoryList", "all": [["InventoryList"], ["App", "route \"/\"", "renders"]] },
+    { "id": "F10", "text": "useInventory throws outside InventoryProvider", "all": [["useInventory"], ["InventoryProvider"]] },
+    { "id": "F11", "text": "seedProducts provides the initial catalogue", "all": [["seedProducts"]] },
+    { "id": "F12", "text": "unit tests cover validateQuantity", "all": [["test", "Test"], ["validateQuantity"]] },
+    { "id": "F13", "text": "InventoryList shows the total units", "all": [["InventoryList"], ["total", "totalUnits"]] },
+    { "id": "F14", "text": "formatting helpers moved from utils to lib/format", "all": [["format"], ["Move", "move", "rename", "utils"]] },
+    { "id": "F15", "text": "the validation work was merged from feature/validation", "all": [["feature/validation", "Merge", "merge"]] },
+    { "id": "F16", "text": "release 1.1.0", "all": [["1.1.0"]] },
+    { "id": "F17", "text": "Product has a sku field", "all": [["Product"], ["sku"]] },
+    { "id": "F18", "text": "e2e test records stock for Desk Lamp", "all": [["Desk Lamp"]] }
+  ],
+  "edges": {
+    "$comment": "Required call/render edges between project symbols under src/ at v1.1.0. 'acceptable' edges are correct but not required (module-level render, React hooks).",
+    "required": [
+      ["symbol:src/inventory.ts#addStock", "calls", "symbol:src/inventory.ts#validateQuantity"],
+      ["symbol:src/pages/InventoryList.tsx#InventoryList", "calls", "symbol:src/store.tsx#useInventory"],
+      ["symbol:src/pages/InventoryList.tsx#InventoryList", "calls", "symbol:src/inventory.ts#totalUnits"],
+      ["symbol:src/pages/InventoryList.tsx#InventoryList", "calls", "symbol:src/lib/format.ts#formatQuantity"],
+      ["symbol:src/pages/StockEntry.tsx#StockEntry", "calls", "symbol:src/store.tsx#useInventory"],
+      ["symbol:src/pages/StockEntry.tsx#StockEntry", "calls", "symbol:src/inventory.ts#validateQuantity"],
+      ["symbol:src/pages/StockEntry.tsx#StockEntry", "calls", "symbol:src/inventory.ts#addStock"],
+      ["symbol:src/pages/StockEntry.tsx#StockEntry", "calls", "symbol:src/lib/format.ts#formatQuantity"],
+      ["symbol:src/main.tsx#App", "renders", "symbol:src/store.tsx#InventoryProvider"],
+      ["symbol:src/main.tsx#App", "renders", "symbol:src/pages/InventoryList.tsx#InventoryList"],
+      ["symbol:src/main.tsx#App", "renders", "symbol:src/pages/StockEntry.tsx#StockEntry"]
+    ],
+    "acceptable": [
+      ["module:src/main.tsx", "renders", "symbol:src/main.tsx#App"]
+    ]
+  },
+  "journeys": ["stock-entry.journey.json", "stock-entry-invalid.journey.json"]
+}

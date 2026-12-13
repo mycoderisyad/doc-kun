@@ -1,0 +1,73 @@
+{
+  "id": "jrn_stockentryinvalid001",
+  "stableKey": "journey:stock-entry-invalid",
+  "title": "Reject invalid zero quantity on stock entry",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "operator",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "inventory-app",
+  "routes": {
+    "home": "/",
+    "stock": "/stock"
+  },
+  "targets": [
+    {
+      "id": "quantity-input",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "quantity-input" },
+      "description": "Incoming quantity numeric input"
+    },
+    {
+      "id": "save-stock",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "save-stock" },
+      "description": "Submit stock entry button"
+    },
+    {
+      "id": "quantity-error",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "quantity-error" },
+      "description": "Validation error alert for invalid quantity"
+    }
+  ],
+  "fixtureValues": {
+    "qty-empty": ""
+  },
+  "steps": [
+    {
+      "id": "open-stock-entry",
+      "action": { "kind": "navigate", "routeId": "stock" },
+      "assertAfter": [
+        { "kind": "url", "routeId": "stock" },
+        { "kind": "visible", "targetId": "quantity-input" }
+      ],
+      "capture": "none",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Navigate to the stock entry page."
+    },
+    {
+      "id": "leave-quantity-empty",
+      "action": { "kind": "fill", "targetId": "quantity-input", "fixtureValueId": "qty-empty" },
+      "assertAfter": [],
+      "capture": "before",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Leave the Quantity field blank (evaluates to 0)."
+    },
+    {
+      "id": "submit-invalid-stock",
+      "action": { "kind": "click", "targetId": "save-stock" },
+      "assertAfter": [
+        { "kind": "visible", "targetId": "quantity-error" },
+        { "kind": "text", "targetId": "quantity-error", "expected": "Quantity must be a whole number of at least 1." }
+      ],
+      "capture": "both",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Submit the form and verify the inline validation error."
+    }
+  ],
+  "mutation": "approved_fixture_only"
+}

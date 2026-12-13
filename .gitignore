@@ -1,0 +1,30 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.doc-kun/
+coverage/
+.env
+.env.*
+!.env.example
+fixtures/inventory-app/.work/
+test-results/
+playwright-report/
+benchmarks/results/tmp/
+docs/generated/
+*.log
+.serena/
+
+# Local-only: personal screenshots, generated benchmark runs, Claude local settings, design review renders
+docs/ss/
+benchmarks/results/*.json
+.claude/settings.local.json
+
+# Working notes kept on the owner's machine only: agent instructions, specs, status log, design tool files
+AGENTS.md
+START-HERE.md
+IMPLEMENTATION_STATUS.md
+specs/
+.claude/
+apps/studio/DESIGN.md
+apps/studio/PRODUCT.md
+**/.impeccable/

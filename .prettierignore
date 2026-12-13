@@ -1,0 +1,7 @@
+dist
+node_modules
+.doc-kun
+docs/generated
+fixtures/inventory-app/.work
+pnpm-lock.yaml
+specs

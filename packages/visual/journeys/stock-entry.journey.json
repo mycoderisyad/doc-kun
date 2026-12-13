@@ -1,0 +1,89 @@
+{
+  "id": "jrn_stockentry0000000001",
+  "stableKey": "journey:stock-entry",
+  "title": "Record incoming stock",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "operator",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "inventory-app",
+  "routes": {
+    "home": "/",
+    "stock": "/stock"
+  },
+  "targets": [
+    {
+      "id": "product-select",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "product-select" },
+      "description": "Product selection dropdown"
+    },
+    {
+      "id": "quantity-input",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "quantity-input" },
+      "description": "Incoming quantity numeric input"
+    },
+    {
+      "id": "save-stock",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "save-stock" },
+      "description": "Submit stock entry button"
+    },
+    {
+      "id": "success-banner",
+      "uiElementId": null,
+      "locator": { "by": "testId", "value": "success-banner" },
+      "description": "Stock update confirmation banner"
+    }
+  ],
+  "fixtureValues": {
+    "product-p300": "p-300",
+    "qty-5": "5"
+  },
+  "steps": [
+    {
+      "id": "open-stock-entry",
+      "action": { "kind": "navigate", "routeId": "stock" },
+      "assertAfter": [
+        { "kind": "url", "routeId": "stock" },
+        { "kind": "visible", "targetId": "product-select" }
+      ],
+      "capture": "none",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Navigate to the stock entry page."
+    },
+    {
+      "id": "select-product",
+      "action": { "kind": "select", "targetId": "product-select", "fixtureValueId": "product-p300" },
+      "assertAfter": [],
+      "capture": "before",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Choose the product to restock."
+    },
+    {
+      "id": "enter-quantity",
+      "action": { "kind": "fill", "targetId": "quantity-input", "fixtureValueId": "qty-5" },
+      "assertAfter": [],
+      "capture": "before",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Enter the incoming quantity."
+    },
+    {
+      "id": "submit-stock",
+      "action": { "kind": "click", "targetId": "save-stock" },
+      "assertAfter": [
+        { "kind": "visible", "targetId": "success-banner" },
+        { "kind": "text", "targetId": "success-banner", "expected": "Saved. Desk Lamp now has 8 units." }
+      ],
+      "capture": "both",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Submit the form and verify the updated stock confirmation banner."
+    }
+  ],
+  "mutation": "approved_fixture_only"
+}
