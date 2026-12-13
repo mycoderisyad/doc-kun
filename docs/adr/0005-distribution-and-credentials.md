@@ -35,6 +35,6 @@ with one command and to log in once, and coding agents need a single entry point
 ## Consequences
 
 - The plugin and `npx doc-kun` need the package on the npm registry; publishing is a manual step
-  from the owner's npm account (`pnpm release:pack`, then `npm publish release/doc-kun-<version>.tgz`).
+  from the owner's npm account (`pnpm release:pack`, then `npm publish ./release/doc-kun-<version>.tgz`; the `./` keeps npm from reading the path as a GitHub shorthand).
 - PDF output and captures still need Chromium (`npx playwright install chromium`).
 - The plugin version in `plugins/doc-kun/.claude-plugin/plugin.json` must be bumped with each release.
