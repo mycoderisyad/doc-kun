@@ -9,6 +9,8 @@ import {
   planUpdate,
   redactSecrets,
   renderChangelogMarkdown,
+  savantRequests,
+  savantUsage,
   startJob,
   writeChangelog,
   type JobReporter,
@@ -35,6 +37,10 @@ function status(ws: Workspace) {
     projectId: ws.project.id,
     snapshots,
     latestExport: exports[0] ?? null,
+    savant: snapshots.flatMap((s) => {
+      const usage = savantUsage(ws.store, s.id);
+      return usage ? [{ ref: s.ref, commitSha: s.commitSha, ...usage }] : [];
+    }),
     staleExports: exports.filter((e) => e.state === 'stale'),
     jobs: ws.store.listJobs(ws.project.id),
   };
@@ -151,6 +157,20 @@ export async function execute(name: string, o: Options, signal: AbortSignal) {
         }
       case 'status':
         return status(ws);
+      case 'usage': {
+        const snapshot = resolveSnapshot(ws, o.snapshot ?? o.ref);
+        const requests = savantRequests(ws.store, snapshot.id);
+        const sum = (key: 'inputTokens' | 'outputTokens' | 'totalTokens') =>
+          requests.reduce((n, r) => n + (r[key] ?? 0), 0);
+        return {
+          snapshotId: snapshot.id,
+          ref: snapshot.ref,
+          commitSha: snapshot.commitSha,
+          used: savantUsage(ws.store, snapshot.id),
+          requests,
+          totals: { requests: requests.length, inputTokens: sum('inputTokens'), outputTokens: sum('outputTokens'), totalTokens: sum('totalTokens') },
+        };
+      }
       case 'serve': {
         const { serve } = await import('./serve.js');
         await serve(ws, o.port, signal, o.json);

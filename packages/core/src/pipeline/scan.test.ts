@@ -76,6 +76,14 @@ describe('scan of the inventory fixture', () => {
     expect(v1.snapshot.id).not.toBe(v11.snapshot.id);
   });
 
+  it('records whether the scanned ref is a tag or a moving branch', async () => {
+    expect(v1.snapshot.refKind).toBe('tag');
+    const git = new Git(fixture.repoPath);
+    expect(await git.refKind('main')).toBe('branch');
+    expect(await git.refKind('v1.1.0')).toBe('tag');
+    expect(await git.refKind(fixture.tags['v1.0.0']!)).toBe('commit');
+  });
+
   it('reads versioned content from Git objects, not the working tree', () => {
     expect(ws.store.readFileText(v1.snapshot.id, 'src/pages/StockEntry.tsx')).toContain('>Save</button>');
     expect(ws.store.readFileText(v11.snapshot.id, 'src/pages/StockEntry.tsx')).toContain('>Record stock</button>');

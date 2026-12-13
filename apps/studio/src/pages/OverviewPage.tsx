@@ -36,7 +36,7 @@ export function OverviewPage({
     );
   }
 
-  const { snapshot, coverage, counts } = selectedSnapshot;
+  const { snapshot, coverage, counts, savant } = selectedSnapshot;
 
   return (
     <div className="page overview">
@@ -192,6 +192,30 @@ export function OverviewPage({
             </Link>
           ))}
         </div>
+        <h3 className="sub">SubQ Savant analysis</h3>
+        {savant ? (
+          <dl className="facts savant-usage">
+            <dt>Context read</dt>
+            <dd>
+              <span className="num">{savant.inputTokens !== null ? savant.inputTokens.toLocaleString() : 'Not reported'}</span>{' '}
+              input tokens in one request
+            </dd>
+            <dt>Written</dt>
+            <dd>
+              <span className="num">{savant.outputTokens !== null ? savant.outputTokens.toLocaleString() : 'Not reported'}</span> output tokens
+              {savant.finishReason ? ` · finish ${savant.finishReason}` : ''}
+            </dd>
+            <dt>Duration</dt>
+            <dd className="num">{(savant.durationMs / 60000).toFixed(1)} min</dd>
+            <dt>Model</dt>
+            <dd>
+              <span className="mono">{savant.model}</span>
+              {savant.requests > 1 ? ` · latest of ${savant.requests} requests` : ''}
+            </dd>
+          </dl>
+        ) : (
+          <p className="quiet">No Savant analysis for this version. Generate guides with SubQ Savant to add one.</p>
+        )}
       </section>
 
       {coverage && (

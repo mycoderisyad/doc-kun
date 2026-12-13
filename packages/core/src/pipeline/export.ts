@@ -62,7 +62,11 @@ function isSymbolicRef(ref: string | null): boolean {
 
 export function versionLabelFor(snapshot: Snapshot): string {
   const symbolic = isSymbolicRef(snapshot.ref);
-  const base = snapshot.ref && !symbolic && /^[A-Za-z0-9._-]{1,64}$/.test(snapshot.ref) ? snapshot.ref : (snapshot.commitSha?.slice(0, 12) ?? snapshot.treeHash.slice(0, 12));
+  const commit = snapshot.commitSha?.slice(0, 12) ?? snapshot.treeHash.slice(0, 12);
+  const named = snapshot.ref && !symbolic && /^[A-Za-z0-9._-]{1,64}$/.test(snapshot.ref) ? snapshot.ref : null;
+  // A tag names one commit for good. A branch moves, so its folder also names the commit; a snapshot
+  // recorded before refKind existed keeps the label its exports were published under.
+  const base = !named ? commit : snapshot.refKind === 'branch' || snapshot.refKind === 'commit' ? `${named}-${commit}` : named;
   // Each distinct dirty tree gets its own folder, so one preview never overwrites another.
   return snapshot.dirty ? `${base}-dirty-${snapshot.treeHash.slice(0, 8)}` : base;
 }
@@ -275,7 +279,8 @@ export async function exportDocs(ws: Workspace, snapshotId: string, opts: Export
   for (const audience of audiences) {
     const formats = opts.formats?.[audience] ?? ws.config.formats[audience] ?? [];
     if (formats.length === 0) continue;
-    const versions = [...labels].sort().map((label) => ({ label, href: `../../../${label}/${audience}/site/index.html` }));
+    // The page's own version links to itself, so the selector can mark it even when a branch name repeats.
+    const versions = [...labels].sort().map((label) => ({ label, href: label === versionLabel ? 'index.html' : `../../../${label}/${audience}/site/index.html` }));
     const bundle = buildRenderBundle(ws, snapshotId, audience, { now, permalinkBase: opts.permalinkBase ?? null, versions });
     if (bundle.sections.length === 0) {
       for (const format of formats) withheld.push({ audience, format, reason: 'no verified sections for this audience' });

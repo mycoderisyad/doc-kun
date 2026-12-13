@@ -158,11 +158,13 @@ export function html(v: View) {
   const title = escape(v.title);
   const version = escape(v.version);
 
+  // The current version is the entry that links to this page; older bundles marked it by label.
+  const current = (v.versions.find((o) => o.href === 'index.html') ?? v.versions.find((o) => o.label === v.version))?.href;
   const options = v.versions
-    .map((o) => `<option value="${escape(o.href)}"${o.label === v.version ? ' selected' : ''}>${escape(o.label)}</option>`)
+    .map((o) => `<option value="${escape(o.href)}"${o.href === current ? ' selected' : ''}>${escape(o.label)}</option>`)
     .join('');
   const select = options
-    ? `<select class="select sm snapshot-pick" aria-label="${t('Version', 'Versi')}">${v.versions.some((o) => o.label === v.version) ? '' : '<option value="">' + version + '</option>'}${options}</select>`
+    ? `<select class="select sm snapshot-pick" aria-label="${t('Version', 'Versi')}">${current !== undefined ? '' : '<option value="">' + version + '</option>'}${options}</select>`
     : `<span class="topbar-version">${version}</span>`;
 
   const rendered = v.chapters.map((c) => ({ c, ...chapterBody(c.anchor, c.blocks) }));

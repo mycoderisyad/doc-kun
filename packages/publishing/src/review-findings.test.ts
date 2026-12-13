@@ -136,7 +136,7 @@ it('drops version links that leave the export directory', async () => {
   const result = await renderHtmlSite(bundle, out, { assetRoot: root });
   const html = await readFile(join(out, result.artifactPath), 'utf8');
   expect(html).not.toContain('Elsewhere');
-  expect(html).toContain('value="index.html"');
+  expect(html).toContain('value="index.html" selected');
   expect(html).toContain('value="' + sibling + '"');
 });
 

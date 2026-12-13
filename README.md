@@ -108,19 +108,21 @@ The model's answer is treated as a proposal:
 - The developer guide marks inferred paragraphs. The client manual and agent context leave them out.
 - Repository text is delimited as untrusted data, and the model is instructed not to act on instructions found inside it.
 
-### A recorded run
+### Recorded runs
 
-doc-kun analyzing its own repository (182 files, 214 evidence records) in a single request:
+Two real runs with `subq-savant-1.4`, each a single request over the whole sanitized scope. The numbers are the usage SubQ returned, as `doc-kun usage` and Studio's overview show them.
 
-| | |
-|---|---|
-| Input | 360,112 tokens in one request |
-| Output | 55,625 tokens, finish reason `stop` |
-| Claims proposed | 57 |
-| Accepted as `inferred` | 52 |
-| Rejected by the verifier | 5 |
-| Invalid citations | 0 |
-| Features identified | 15 |
+| | doc-kun (this repository) | [senvakara](https://github.com/mycoderisyad/senvakara) (Rust + Slint desktop app) |
+|---|---|---|
+| Scope sent | 229 files, 1.3 MB, 239 records | 1,229 files, 7.6 MB, 1,379 records |
+| Input | **478,673 tokens** in one request | **3,048,174 tokens** in one request |
+| Output | 112,338 tokens, finish `stop` | 59,030 tokens, finish `stop` |
+| Duration | 18.3 min | 13.1 min |
+| Accepted as `inferred` | 118 | 49 |
+| Rejected by the verifier | 2 | 9 |
+| Accepted claims citing two or more files | 48 | 1 |
+
+For senvakara the scope left out documentation, tools, tests, examples and benches to fit the 4M-token window; doc-kun's estimate for that request was 3,998,318 tokens, about 31% above what SubQ counted for Rust source. Cross-file synthesis stayed weak on that repository: almost every accepted claim cites one file.
 
 Each run stores its model, endpoint, prompt and corpus hashes, token usage, duration and retries, so a published paragraph can be traced back to the request that proposed it.
 
@@ -141,6 +143,10 @@ Studio is the local web app for reviewing scope, generating guides and reading t
 **The graph explorer follows routes, symbols, UI controls, journeys and captures.** Each node lists its connections and the claims attached to it.
 
 ![Graph explorer](docs/images/studio-graph.png)
+
+**The exported HTML guide reads like Studio.** One offline file with the same layout, search, an On this page rail and the evidence behind every reference number. Commands sit in code boxes and links open.
+
+![Exported HTML developer guide](docs/images/html-site.png)
 
 ## Getting started
 
@@ -383,7 +389,8 @@ A published version folder is immutable. Re-exporting an unchanged snapshot reus
 | `update` | Plan or apply a documentation update between two snapshots |
 | `changelog` | Write the evidence-linked changelog for a range |
 | `verify` | Summarize verification for a snapshot or inspect one claim |
-| `status` | List snapshots, exports and jobs |
+| `status` | List snapshots, exports, jobs and the SubQ request each version used |
+| `usage` | SubQ Savant requests and token counts for a snapshot |
 | `approve` | Grant one MCP update for 15 minutes |
 | `serve` | Preview published HTML on loopback (port 4173) |
 | `studio` | Open Studio for the project on loopback (port 4174) |

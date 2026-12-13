@@ -50,6 +50,18 @@ export interface SnapshotOverview {
     exports: number;
     providerRuns: number;
   };
+  /** The SubQ Savant request the guides use, with the token counts SubQ reported. */
+  savant: {
+    model: string;
+    requests: number;
+    startedAt: string;
+    durationMs: number;
+    estimatedInputTokens: number;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    totalTokens: number | null;
+    finishReason: string | null;
+  } | null;
 }
 
 export interface OverviewResponse {

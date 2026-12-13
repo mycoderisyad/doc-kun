@@ -32,6 +32,8 @@ export const Snapshot = z
     projectId: Uuid,
     commitSha: CommitSha.nullable(),
     ref: z.string().max(512).nullable(),
+    /** Recorded since 2026-12-13: a branch moves, so its name alone is not a version. */
+    refKind: z.enum(['tag', 'branch', 'commit']).optional(),
     dirty: z.boolean(),
     treeHash: Sha256Hex,
     createdAt: IsoTimestamp,

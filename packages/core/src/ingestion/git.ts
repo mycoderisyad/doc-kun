@@ -116,6 +116,22 @@ export class Git {
     }
   }
 
+  /** Whether a ref names a tag (fixed), a branch (moves) or neither (a commit). */
+  async refKind(ref: string): Promise<'tag' | 'branch' | 'commit'> {
+    assertSafeRef(ref);
+    const exists = async (full: string) => {
+      try {
+        await this.run(['show-ref', '--verify', '--quiet', full]);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    if (await exists(`refs/tags/${ref}`)) return 'tag';
+    if ((await exists(`refs/heads/${ref}`)) || (await exists(`refs/remotes/${ref}`))) return 'branch';
+    return 'commit';
+  }
+
   async headRef(): Promise<string | null> {
     try {
       return (await this.run(['symbolic-ref', '--short', '-q', 'HEAD'])).trim() || null;

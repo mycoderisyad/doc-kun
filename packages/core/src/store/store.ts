@@ -143,6 +143,11 @@ export class Store {
           'INSERT OR IGNORE INTO snapshots (id, project_id, commit_sha, ref, dirty, tree_hash, coverage_id, created_at, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         )
         .run(s.id, s.projectId, s.commitSha, s.ref, s.dirty ? 1 : 0, s.treeHash, s.coverageId, s.createdAt, JSON.stringify(s));
+      // A snapshot is recorded once. The one exception: a snapshot from before refKind existed
+      // learns its ref kind on a rescan, but only while nothing was published under its label.
+      const stored = this.getSnapshot(s.id);
+      if (stored && !stored.refKind && s.refKind && stored.ref === s.ref && this.listExports(s.id).length === 0)
+        this.db.prepare('UPDATE snapshots SET json = ? WHERE id = ?').run(JSON.stringify({ ...stored, refKind: s.refKind }), s.id);
     });
   }
 

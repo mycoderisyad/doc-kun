@@ -49,6 +49,7 @@ export interface PreparedScan {
   isGit: boolean;
   commitSha: string | null;
   ref: string | null;
+  refKind: 'tag' | 'branch' | 'commit' | null;
   files: PlannedFile[];
   limitations: string[];
 }
@@ -84,6 +85,7 @@ export async function prepareScan(
   const candidates: Array<{ path: string; bytes: number; blobSha: string | null; load: () => Promise<Buffer> }> = [];
   let commitSha: string | null = null;
   let ref: string | null = null;
+  let refKind: 'tag' | 'branch' | 'commit' | null = null;
   const dirty = input.dirty === true;
 
   if (isGit) {
@@ -111,6 +113,7 @@ export async function prepareScan(
       const wanted = input.ref ?? 'HEAD';
       commitSha = await git.resolveCommit(wanted);
       ref = input.ref ?? (await git.headRef());
+      if (ref) refKind = await git.refKind(ref);
       const entries = await git.lsTree(commitSha);
       for (const entry of entries) {
         if (entry.mode === '120000') {
@@ -202,7 +205,7 @@ export async function prepareScan(
     secretFindings,
   };
   const plan = ScanPlan.parse({ ...planBody, planHash: canonicalHash(planBody) });
-  return { plan, root, isGit, commitSha, ref, files, limitations };
+  return { plan, root, isGit, commitSha, ref, refKind, files, limitations };
 }
 
 async function* walk(
@@ -274,6 +277,7 @@ export function materializeSnapshot(
     projectId: prepared.plan.projectId,
     commitSha: prepared.commitSha,
     ref: prepared.ref,
+    ...(prepared.refKind ? { refKind: prepared.refKind } : {}),
     dirty: prepared.plan.dirty,
     treeHash,
     createdAt: opts.now,

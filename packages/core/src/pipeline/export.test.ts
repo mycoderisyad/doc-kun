@@ -30,6 +30,13 @@ describe('versionLabelFor', () => {
     expect(versionLabelFor({ ...base, dirty: true, treeHash: 'b'.repeat(64) })).toBe('v1.0.0-dirty-bbbbbbbb');
   });
 
+  it('adds the commit to a branch name, keeps a tag name and keeps labels of older snapshots', () => {
+    expect(versionLabelFor({ ...base, ref: 'main', refKind: 'branch' })).toBe('main-05356d87727b');
+    expect(versionLabelFor({ ...base, ref: 'v1.0.0', refKind: 'tag' })).toBe('v1.0.0');
+    expect(versionLabelFor({ ...base, ref: 'main' })).toBe('main');
+    expect(versionLabelFor({ ...base, ref: 'main', refKind: 'branch', dirty: true, treeHash: 'c'.repeat(64) })).toBe('main-05356d87727b-dirty-cccccccc');
+  });
+
   it('rejects refs with path separators', () => {
     expect(versionLabelFor({ ...base, ref: 'feature/x' })).toBe('05356d87727b');
   });

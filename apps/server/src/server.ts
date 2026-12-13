@@ -24,6 +24,7 @@ import {
   buildSections,
   composeSections,
   orderDeveloperSections,
+  savantUsage,
   packageFacts,
   timeline,
   previewManual,
@@ -361,6 +362,7 @@ export function createServer(opts: ServerOptions): ServerInstance {
           exports: ws.store.listExports(snapshot.id).length,
           providerRuns: ws.store.listProviderRuns(snapshot.id).length,
         },
+        savant: savantUsage(ws.store, snapshot.id),
       };
     });
     const ordered = [...snapshots].reverse();

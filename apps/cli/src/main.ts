@@ -114,6 +114,7 @@ command('approve', 'Grant one MCP update for 15 minutes')
   .requiredOption('--action <action>', 'update')
   .requiredOption('--plan <id>', 'reviewed plan ID');
 command('status', 'List snapshots, exports and jobs');
+snapshot(command('usage', 'Show the SubQ Savant requests and token counts for a snapshot'));
 snapshot(command('verify', 'Summarize snapshot verification or inspect one claim')).option('--claim <id>', 'claim ID');
 command('serve', 'Preview generated HTML on loopback')
   .option('--output <directory>', 'published output directory in the workspace')
