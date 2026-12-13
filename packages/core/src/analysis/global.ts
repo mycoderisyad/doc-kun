@@ -3,7 +3,7 @@ import { DocKunError, type ClaimCandidate, type Evidence, type Snapshot } from '
 import { spanEvidence, evidenceKindForPath } from '../ingestion/scan.js';
 import type { Store } from '../store/store.js';
 
-export const GLOBAL_PROMPT_VERSION = 'global-analysis/3';
+export const GLOBAL_PROMPT_VERSION = 'global-analysis/5';
 export const GLOBAL_SCHEMA_VERSION = 'global-candidates/2';
 
 export const SYSTEM_BASELINE = [
@@ -17,18 +17,27 @@ export const SYSTEM_BASELINE = [
 ].join('\n');
 
 export const GLOBAL_TASK = [
-  'Write a practical getting-started guide for a developer new to this project. Use clear, complete sentences. Each claim is a standalone paragraph in reading order.',
-  'Use localId prefixes intro-, setup-, flow-, example-, check- followed by a zero-padded sequence number. Start with the problem the project solves and who uses it. Explain prerequisites and the first action only where documented.',
-  'For each feature use an action title. Walk through one concrete task from input to result. Explain where to make a change, why a constraint matters, and how to check it with a named test. Cite exact test inputs and expected outputs for examples. Describe failure cases only when supported.',
-  'Use subjectId feature:<key> for walkthrough paragraphs. Group related claims by feature. Do not list imports or signatures. Do not issue shell instructions or invent configuration.',
-  '1) First write the claims: atomic claims (one fact each) useful to developers: what each feature/module does, how modules collaborate across files, important workflows, test coverage, and historical changes when commit/diff records exist.',
+  'Write the developer guide a senior engineer would hand a new colleague on their first day: what the project is, how to get it running, how it is built, and how to change it safely.',
+  'Each claim is one paragraph of 2-5 natural sentences about a single idea: say what happens, then why it matters or how it connects to the next part. Write for a reader who has not opened the code yet. Prefer plain verbs over jargon; name a file or symbol only when the reader needs it to find the code.',
+  'Use localId prefixes intro-, setup-, flow-, example-, check- followed by a zero-padded sequence number. The guide is read in that order:',
+  '   - intro-: the problem the project solves, who uses it and the main parts. Name where the source lives, the license, and any documented links (repository, releases, downloads, homepage or production URL), each copied from the records.',
+  '   - setup-: prerequisites with their versions, installing, configuring and the first run, then how to build and run the tests. Quote commands in backticks exactly as a README, other documentation or a package manifest shows them, and cite those lines.',
+  '   - flow-: how the system works end to end. Follow one piece of work through the modules that handle it, one paragraph per hand-off, citing a range in each file involved.',
+  '   - example-: concrete runs from tests, with their exact inputs and expected outputs.',
+  '   - check-: how to verify a change, known limitations and troubleshooting that the records document.',
+  'For each feature use an action title. Walk through one concrete task from input to result. Explain where to make a change, why a constraint matters, and how to check it with a named test. Describe failure cases only when supported.',
+  'Use subjectId feature:<key> for walkthrough paragraphs and path:<file> for a file that is not in the symbol catalog (README, manifests, CI or config files). Group related claims by feature. Do not list imports or signatures.',
+  'Never invent commands, flags, URLs, versions or configuration: a command, link or setting appears only when a record shows it verbatim.',
+  '1) First write the claims useful to developers: what each feature/module does, how modules collaborate across files, important workflows, test coverage, and historical changes when commit/diff records exist.',
   '   - category: structure (code shape), behavior (what code does when run — derived from code), historical (cite commit/diff records), inference (interpretation).',
   '   - subjectId: use a stable key from the symbol catalog (e.g. symbol:src/a.ts#fn, module:src/a.ts) or feature:<key>.',
   '   - citations: exact {path,lineStart,lineEnd} ranges (1-based, inclusive) from the numbered records that directly support the claim; evidenceIds: commit/diff/record IDs when citing history.',
   '2) Then group modules into user-meaningful features (feature key: lowercase-hyphen). Every feature must list in claimLocalIds the localIds of the claims above that describe it.',
   '3) Propose relationship edges only when cited code supports them; never because names are similar.',
   '4) List unknowns and limitations (dynamic behavior, missing tests, unresolved references).',
-  'Return 20-60 high-value claims when the records support them (fewer only for a tiny corpus); do not restate bare signatures (already extracted deterministically).',
+  'Return 60-120 claims for a small corpus and up to 180 for a large one, spread across every top-level app, crate or package rather than the first one you read. At least a fifth should connect two files and cite a range in each. Do not restate bare signatures (already extracted deterministically).',
+  'The records may be a subset of the repository (documentation, tests or tooling can be left out). Never conclude that something does not exist from its absence; list such gaps as unknowns.',
+  'The static-graph catalog lists only relations between different files; relations inside a file are in its record.',
   'Cite the narrowest line range that contains every backticked literal in the statement; a literal outside the cited lines makes the claim fail verification.',
 ].join('\n');
 

@@ -31,6 +31,35 @@ const manifest = z.object({
   scripts: z.record(z.string(), z.unknown()).optional().catch(undefined),
 });
 
+/**
+ * Opening sentences of a README: the first prose paragraph under the title, after badges and
+ * images, with emphasis and link markup removed. Whole sentences only, at most 360 characters.
+ */
+export function readmeIntro(content: string): string | undefined {
+  const lines = content.split(/\r?\n/);
+  const title = lines.findIndex((l) => /^# \S/.test(l));
+  if (title < 0) return undefined;
+  const paragraph: string[] = [];
+  for (const line of lines.slice(title + 1)) {
+    const t = line.trim();
+    if (!paragraph.length && (!t || /^(?:!?\[!\[|!\[|<)/.test(t))) continue;
+    if (!t || /^(?:#|[-*+] |\d+\.|```|\||>)/.test(t)) break;
+    paragraph.push(t);
+  }
+  const text = paragraph
+    .join(' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/\s+/g, ' ');
+  let out = '';
+  for (const sentence of text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? []) {
+    if ((out + sentence).trim().length > 360) break;
+    out += sentence;
+  }
+  out = out.trim();
+  return /^[A-Z][^<>"`]{11,359}[.!?]$/.test(out) ? out : undefined;
+}
+
 export function packageStatements(raw: string): string[] {
   let parsed: unknown;
   try {
@@ -86,7 +115,7 @@ export function packageFacts(store: Store, snapshotId: string) {
     .find((e) => e.locator.path === 'README.md' && !e.locator.lineStart);
   if (doc) {
     const content = store.readFileText(snapshotId, 'README.md') ?? '';
-    const intro = content.match(/^# [^\n]+\r?\n\s*([A-Z][^\n\r<>"`]{12,360}[.!?])\r?$/m)?.[1];
+    const intro = readmeIntro(content);
     if (intro && !sanitizeForExport(intro).changed)
       rows.unshift({ statement: 'From the project README — “' + intro + '”', evidence: doc, path: 'README.md' });
     const commands = [

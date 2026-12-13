@@ -1,0 +1,77 @@
+{
+  "id": "jrn_studioverifyclaims00",
+  "stableKey": "journey:04-verify-claims",
+  "title": "Check where a statement comes from",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "docs": "/docs"
+  },
+  "targets": [
+    {
+      "id": "verify",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Verify claims",
+        "exact": true
+      },
+      "description": "Verify claims button"
+    },
+    {
+      "id": "heading",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "heading",
+        "name": "Verify claims",
+        "exact": true
+      },
+      "description": "Verify claims heading"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-docs",
+      "action": {
+        "kind": "navigate",
+        "routeId": "docs"
+      },
+      "assertAfter": [
+        {
+          "kind": "visible",
+          "targetId": "verify"
+        }
+      ],
+      "capture": "none",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Open Documentation."
+    },
+    {
+      "id": "verify",
+      "action": {
+        "kind": "click",
+        "targetId": "verify"
+      },
+      "assertAfter": [
+        {
+          "kind": "visible",
+          "targetId": "heading"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "heading"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Click \"Verify claims\". Every statement in the guides is listed with its status: observed for facts read straight from the code, inferred for explanations written by the model and checked against the cited lines, and rejected for anything that failed the checks."
+    }
+  ],
+  "mutation": "none"
+}

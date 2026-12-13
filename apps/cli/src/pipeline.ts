@@ -3,6 +3,7 @@ import { DocKunError, ExecutionGrant, ExitCode, Journey, type Snapshot } from '@
 import {
   analyzeWithModel,
   captureJourney,
+  estimateAnalysisRequest,
   estimateTokens,
   executeScan,
   exportDocs,
@@ -75,6 +76,7 @@ export async function analyze(
     history: coverage.commitRange,
     githubMetadata: coverage.githubMetadata,
     estimatedSourceTokens: estimateTokens(coverage.scannedBytes),
+    estimatedRequestTokens: estimateAnalysisRequest(ws.store, snapshot.id),
     maxInputTokens: ws.config.ai.maxInputTokens,
     provider: o.provider,
     model: o.provider === 'fixture' ? 'fixture-provider' : ws.config.ai.model,

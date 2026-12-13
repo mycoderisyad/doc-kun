@@ -1,0 +1,68 @@
+{
+  "id": "jrn_studiograph000000000",
+  "stableKey": "journey:05-explore-graph",
+  "title": "Follow how the code connects",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "graph": "/graph"
+  },
+  "targets": [
+    {
+      "id": "explore",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Explore from here",
+        "exact": true
+      },
+      "description": "Explore from here button"
+    },
+    {
+      "id": "selected",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Selected node",
+        "exact": true
+      },
+      "description": "Selected node panel"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-graph",
+      "action": {
+        "kind": "navigate",
+        "routeId": "graph"
+      },
+      "assertAfter": [
+        {
+          "kind": "url",
+          "routeId": "graph"
+        },
+        {
+          "kind": "visible",
+          "targetId": "selected"
+        },
+        {
+          "kind": "visible",
+          "targetId": "explore"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "selected",
+        "explore"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Open Graph Explorer from the sidebar. The first starting point is already selected, and the panel beside the graph lists its connections and the statements that mention it, each with its evidence. Click \"Explore from here\" to centre the graph on that node, or pick another one under Browse nodes."
+    }
+  ],
+  "mutation": "none"
+}

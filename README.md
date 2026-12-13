@@ -337,6 +337,7 @@ visual:
 | `GITHUB_TOKEN` | Optional read-only token that raises the GitHub API rate limit for public repositories. |
 | `DOC_KUN_ROOT` | Workspace directory for the Studio server (default: current directory). |
 | `DOC_KUN_PORT` | Studio server port (default: `4174`). |
+| `DOC_KUN_REVISION` | Full commit SHA the served Studio was built from (also `--revision`). Studio pages then carry it as the `doc-kun-revision` meta tag, so Studio itself can be captured for a client manual. |
 
 Run `pnpm smoke:subq` to confirm the model is available to your key and returns schema-valid structured output.
 

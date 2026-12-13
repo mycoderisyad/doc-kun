@@ -142,7 +142,9 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
       c.statement.includes(' script in package.json') &&
       !readme.some((r) => r.statement.includes('run the ' + c.statement.split('`')[1] + ' script')),
   );
-  const opening = intro.length ? intro : [...manifest.slice(0, 1), ...prose.slice(0, 2), ...routes.slice(0, 3)];
+  // The model's introduction comes first; the README quote and package description stay beside it.
+  const facts = manifest.filter((c) => c.statement.startsWith('From the project README') || c.statement.startsWith('The package description'));
+  const opening = intro.length ? [...intro, ...facts] : [...manifest.slice(0, 1), ...prose.slice(0, 2), ...routes.slice(0, 3)];
   make(
     'developer',
     'dev:00-overview',
@@ -382,6 +384,7 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
   );
 
   // --- User: one section per journey (latest run for this snapshot decides state)
+  const firstUser = sections.length;
   const journeys = store.listJourneys(snapshotId);
   const runs = store.listJourneyRuns(snapshotId);
   const assets = store.listAssets(snapshotId);
@@ -432,6 +435,20 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
       dependencyIds: [...new Set([journey.stableKey, ...uiDeps, ...componentPaths])].sort(),
       publicationState: passed ? 'verified' : 'withheld',
     });
+  }
+  // The manual opens with the README's own description, but only when it has tested steps: a
+  // quote alone is not a manual.
+  if (sections.slice(firstUser).some((s) => s.publicationState === 'verified')) {
+    const before = sections.length;
+    make(
+      'user',
+      'user:00-about',
+      'About this guide',
+      manifest.filter((c) => c.status === 'observed' && c.statement.startsWith('From the project README')),
+      [],
+      ['path:README.md'],
+    );
+    if (sections.length > before) sections.splice(firstUser, 0, sections.pop() as DocSection);
   }
 
   return sections;

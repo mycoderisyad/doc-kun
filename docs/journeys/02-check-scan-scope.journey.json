@@ -1,0 +1,109 @@
+{
+  "id": "jrn_studioscanplan000000",
+  "stableKey": "journey:02-check-scan-scope",
+  "title": "Check what will be read before scanning",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "scan": "/scan"
+  },
+  "targets": [
+    {
+      "id": "plan",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Plan Scan (Local Dry-Run)",
+        "exact": true
+      },
+      "description": "Plan scan button"
+    },
+    {
+      "id": "reviewed",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Reviewed Scan Plan",
+        "exact": true
+      },
+      "description": "Reviewed scan plan heading"
+    },
+    {
+      "id": "tokens",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Estimated Input Tokens (Heuristic)",
+        "exact": true
+      },
+      "description": "Token estimate"
+    },
+    {
+      "id": "scope",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Remote Model Scope",
+        "exact": true
+      },
+      "description": "Remote model scope"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-scan",
+      "action": {
+        "kind": "navigate",
+        "routeId": "scan"
+      },
+      "assertAfter": [
+        {
+          "kind": "url",
+          "routeId": "scan"
+        },
+        {
+          "kind": "visible",
+          "targetId": "plan"
+        }
+      ],
+      "capture": "none",
+      "highlightIds": [],
+      "evidenceIds": [],
+      "instructionDraft": "Open Scan & Consent from the sidebar."
+    },
+    {
+      "id": "plan-scan",
+      "action": {
+        "kind": "click",
+        "targetId": "plan"
+      },
+      "assertAfter": [
+        {
+          "kind": "visible",
+          "targetId": "reviewed"
+        },
+        {
+          "kind": "visible",
+          "targetId": "tokens"
+        },
+        {
+          "kind": "visible",
+          "targetId": "scope"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "plan",
+        "reviewed"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Click \"Plan Scan (Local Dry-Run)\". Studio lists the files it would read, what it leaves out, any text that looks like a secret and an estimate of the size, before anything is stored or sent to the model."
+    }
+  ],
+  "mutation": "none"
+}

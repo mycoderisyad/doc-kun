@@ -9,7 +9,8 @@ import {
   mintCandidates,
 } from '../analysis/global.js';
 import { storeVerified, verifyCandidate } from '../evidence/verifier.js';
-import { buildCorpusEnvelope, cacheKey } from '../provider/context.js';
+import { buildCorpusEnvelope, cacheKey, summarizeGraph, type CorpusEnvelope } from '../provider/context.js';
+import { estimateTokens } from '../ingestion/scan.js';
 import type { Provider } from '../provider/provider.js';
 import type { Workspace } from './workspace.js';
 
@@ -37,6 +38,18 @@ export interface AnalyzeOutcome {
   unknowns: string[];
 }
 
+/** The corpus the model would receive for a snapshot, built exactly as the analysis builds it. */
+export function analysisEnvelope(store: Workspace['store'], snapshotId: string, maxInputTokens: number): CorpusEnvelope {
+  const { symbolCatalog, graphSummary } = summarizeGraph(store.listNodes(snapshotId), store.listEdges(snapshotId));
+  const historyEvidence = store.listEvidence(snapshotId).filter((e) => e.kind === 'commit' || e.kind === 'release' || e.kind === 'pr' || e.kind === 'issue');
+  return buildCorpusEnvelope(store, snapshotId, { symbolCatalog, graphSummary, historyEvidence }, { maxInputTokens, margin: 0.15 });
+}
+
+/** Estimated request size in tokens (same heuristic and margin as the budget check), nothing is sent. */
+export function estimateAnalysisRequest(store: Workspace['store'], snapshotId: string): number {
+  return analysisEnvelope(store, snapshotId, Number.POSITIVE_INFINITY).estimatedTokens + Math.ceil(estimateTokens(Buffer.byteLength(GLOBAL_TASK + SYSTEM_BASELINE, 'utf8')) * 1.15);
+}
+
 /**
  * Global Savant pass over the whole sanitized corpus. The model proposes
  * candidates; the deterministic verifier decides what is stored and how it is labeled.
@@ -53,20 +66,7 @@ export async function analyzeWithModel(ws: Workspace, snapshotId: string, opts: 
   const now = opts.now ?? new Date().toISOString();
   const nodes = store.listNodes(snapshotId);
   const edges = store.listEdges(snapshotId);
-  const symbolCatalog = nodes
-    .filter((n) => n.kind === 'symbol' || n.kind === 'module' || n.kind === 'route' || n.kind === 'test')
-    .map((n) => `${n.stableKey}`)
-    .join('\n');
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const graphSummary = edges
-    .filter((e) => e.relation === 'imports' || e.relation === 'calls' || e.relation === 'renders')
-    .map((e) => `${byId.get(e.from)?.stableKey ?? e.from} -${e.relation}-> ${byId.get(e.to)?.stableKey ?? e.to}`)
-    .join('\n');
-  const historyEvidence = store.listEvidence(snapshotId).filter((e) => e.kind === 'commit' || e.kind === 'release' || e.kind === 'pr' || e.kind === 'issue');
-  const envelope = buildCorpusEnvelope(store, snapshotId, { symbolCatalog, graphSummary, historyEvidence }, {
-    maxInputTokens: opts.maxInputTokens ?? ws.config.ai.maxInputTokens,
-    margin: 0.15,
-  });
+  const envelope = analysisEnvelope(store, snapshotId, opts.maxInputTokens ?? ws.config.ai.maxInputTokens);
   const maxOutputTokens = opts.maxOutputTokens ?? ws.config.ai.maxOutputTokens;
   const reasoningEffort = opts.reasoningEffort ?? ws.config.ai.reasoningEffort ?? null;
   const user = `Snapshot: ${snapshotId} (commit ${snapshot.commitSha ?? 'none'}, ref ${snapshot.ref ?? 'none'}, dirty=${snapshot.dirty})\n\n${GLOBAL_TASK}\n\n<corpus>\n${envelope.text}\n</corpus>`;
@@ -156,6 +156,8 @@ export async function analyzeWithModel(ws: Workspace, snapshotId: string, opts: 
   });
   const knownSubjects = new Set(nodes.map((n) => n.stableKey));
   for (const f of analysis.features) knownSubjects.add(`feature:${f.key}`);
+  // A file without a module node (README, manifests, CI or config) is cited as path:<file>.
+  for (const path of envelope.includedPaths) knownSubjects.add(`path:${path}`);
   const verified = minted.candidates.map((c) => verifyCandidate(c, { store, snapshotId, runId, origin: 'model', knownSubjects }));
   storeVerified(store, verified);
   const statusCounts = { observed: 0, inferred: 0, unverified: 0, rejected: minted.invalid.length };

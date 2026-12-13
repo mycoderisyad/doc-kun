@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -50,6 +50,26 @@ afterAll(async () => {
 });
 
 describe('doc-kun local server API', () => {
+  it('declares the served revision in Studio pages only when given a full commit SHA', async () => {
+    const dir = join(tmp, 'studio-dist');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head><title>Studio</title></head><body></body></html>');
+    const sha = 'a'.repeat(40);
+    const declared = createServer({ workspace: ws, studioDistDir: dir, revision: sha });
+    const plain = createServer({ workspace: ws, studioDistDir: dir });
+    try {
+      for (const url of ['/', '/docs']) {
+        const page = await declared.app.inject({ method: 'GET', url });
+        expect(page.body).toContain(`<meta name="doc-kun-revision" content="${sha}" />`);
+      }
+      expect((await plain.app.inject({ method: 'GET', url: '/' })).body).not.toContain('doc-kun-revision');
+      expect(() => createServer({ workspace: ws, studioDistDir: dir, revision: 'main' })).toThrow(/40-character/);
+    } finally {
+      await declared.close();
+      await plain.close();
+    }
+  });
+
   it('returns real project overview, snapshots, coverage, and claim counts', async () => {
     const res = await server.app.inject({ method: 'GET', url: '/api/overview' });
     expect(res.statusCode).toBe(200);

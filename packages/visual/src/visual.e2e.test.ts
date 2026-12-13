@@ -342,6 +342,74 @@ describe('visual E2E journey runner', () => {
     expect(blockedHits).toBe(0);
   });
 
+  it('waits for a control that renders after load before resolving it strictly', async () => {
+    const appPort = await getFreePort();
+    const appServer = createHttpServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html>
+<html>
+  <head><meta name="doc-kun-revision" content="rev-late-test" /></head>
+  <body>
+    <main id="app"></main>
+    <script>
+      setTimeout(() => {
+        const b = document.createElement('button');
+        b.textContent = 'Load plan';
+        b.onclick = () => { setTimeout(() => { const h = document.createElement('h2'); h.textContent = 'Plan ready'; document.body.append(h); }, 400); };
+        document.getElementById('app').append(b);
+      }, 600);
+    </script>
+  </body>
+</html>`);
+    });
+    await new Promise<void>((res) => appServer.listen(appPort, '127.0.0.1', () => res()));
+    extraServers.push(appServer);
+
+    const journey: Journey = {
+      id: 'jrn_latetest00000000001',
+      stableKey: 'journey:late-render-test',
+      title: 'Late render test',
+      snapshotId: 'snap_0123456789abcdef0123',
+      role: 'user',
+      locale: 'en-US',
+      baseUrlId: 'local',
+      fixtureId: 'late-test',
+      routes: { home: '/' },
+      targets: [
+        { id: 'load', uiElementId: null, locator: { by: 'role', role: 'button', name: 'Load plan', exact: true }, description: 'Load button' },
+        { id: 'ready', uiElementId: null, locator: { by: 'role', role: 'heading', name: 'Plan ready', exact: true }, description: 'Ready heading' },
+      ],
+      fixtureValues: {},
+      steps: [
+        { id: 'open', action: { kind: 'navigate', routeId: 'home' }, assertAfter: [], capture: 'none', highlightIds: [], evidenceIds: [], instructionDraft: 'Open page' },
+        {
+          id: 'load',
+          action: { kind: 'click', targetId: 'load' },
+          assertAfter: [{ kind: 'visible', targetId: 'ready' }],
+          capture: 'none',
+          highlightIds: [],
+          evidenceIds: [],
+          instructionDraft: 'Load the plan',
+        },
+      ],
+      mutation: 'none',
+    };
+
+    const result = await runJourney({
+      journey,
+      grant: makeGrant(`http://127.0.0.1:${appPort}`, false, { home: '/' }),
+      snapshotId: journey.snapshotId,
+      expectedRevision: 'rev-late-test',
+      assetDir,
+    });
+
+    expect(result.run.steps.map((s) => [s.stepId, s.status, s.error])).toEqual([
+      ['open', 'passed', null],
+      ['load', 'passed', null],
+    ]);
+    expect(result.run.status).toBe('passed');
+  });
+
   it('withholds all captured assets when an assertion fails', async () => {
     // Running stock-entry-invalid against v1.0.0 (which lacks quantity-error) fails the post-click assertion.
     const journey = loadJourney('stock-entry-invalid.journey.json');

@@ -1,0 +1,52 @@
+{
+  "id": "jrn_studioexports0000000",
+  "stableKey": "journey:06-current-guides",
+  "title": "See which guides are current",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "exports": "/exports"
+  },
+  "targets": [
+    {
+      "id": "plan",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Impact & Update Plan",
+        "exact": true
+      },
+      "description": "Impact and update plan"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-exports",
+      "action": {
+        "kind": "navigate",
+        "routeId": "exports"
+      },
+      "assertAfter": [
+        {
+          "kind": "url",
+          "routeId": "exports"
+        },
+        {
+          "kind": "visible",
+          "targetId": "plan"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "plan"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Open Exports & Updates. The table lists every published guide and marks the ones a newer version has made stale. Below it, pick two versions to see which chapters a change affects before regenerating only those."
+    }
+  ],
+  "mutation": "none"
+}

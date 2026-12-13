@@ -1,0 +1,140 @@
+{
+  "id": "jrn_studioreadguides0000",
+  "stableKey": "journey:03-read-guides",
+  "title": "Read a guide for your audience",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "docs": "/docs"
+  },
+  "targets": [
+    {
+      "id": "developer",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Developer",
+        "exact": true
+      },
+      "description": "Developer guide tab"
+    },
+    {
+      "id": "start",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Getting started",
+        "exact": true
+      },
+      "description": "Getting started chapter"
+    },
+    {
+      "id": "agent",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "button",
+        "name": "Agent context",
+        "exact": true
+      },
+      "description": "Agent context tab"
+    },
+    {
+      "id": "overviewHeading",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "heading",
+        "name": "Project overview",
+        "exact": true
+      },
+      "description": "Project overview chapter heading"
+    },
+    {
+      "id": "agentHeading",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "heading",
+        "name": "Start here — entry points, routes and tests",
+        "exact": true
+      },
+      "description": "First agent context chapter"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-docs",
+      "action": {
+        "kind": "navigate",
+        "routeId": "docs"
+      },
+      "assertAfter": [
+        {
+          "kind": "url",
+          "routeId": "docs"
+        },
+        {
+          "kind": "visible",
+          "targetId": "developer"
+        },
+        {
+          "kind": "visible",
+          "targetId": "overviewHeading"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "developer",
+        "agent"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Open Documentation. The tabs at the top switch between the developer guide, the client manual and the agent context for the same version."
+    },
+    {
+      "id": "open-start",
+      "action": {
+        "kind": "click",
+        "targetId": "start"
+      },
+      "assertAfter": [
+        {
+          "kind": "visible",
+          "targetId": "start"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "start"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Click \"Getting started\" in the chapter list to read how to install and run the project. Each numbered reference opens the lines it was taken from."
+    },
+    {
+      "id": "open-agent",
+      "action": {
+        "kind": "click",
+        "targetId": "agent"
+      },
+      "assertAfter": [
+        {
+          "kind": "visible",
+          "targetId": "agentHeading"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "agent"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Click \"Agent context\" to see the short, verified context prepared for coding assistants."
+    }
+  ],
+  "mutation": "none"
+}

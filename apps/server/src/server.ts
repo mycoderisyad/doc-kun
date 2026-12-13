@@ -91,6 +91,11 @@ export interface ServerOptions {
   studioDistDir?: string | null;
   /** Enable Fastify request logging (default false). */
   logger?: boolean;
+  /**
+   * Commit the served Studio was built from, declared by the operator. When set, Studio's index.html
+   * carries it as <meta name="doc-kun-revision"> so a capture run can confirm it photographs that commit.
+   */
+  revision?: string;
 }
 
 export interface ServerInstance {
@@ -177,6 +182,15 @@ export function createServer(opts: ServerOptions): ServerInstance {
 
   const studioDistDir = opts.studioDistDir === undefined ? defaultStudioDistDir() : opts.studioDistDir;
   const resolvedStudioDir = studioDistDir && existsSync(studioDistDir) ? realpathSync(resolve(studioDistDir)) : null;
+  if (opts.revision !== undefined && !/^[0-9a-f]{40}$/.test(opts.revision)) {
+    throw new DocKunError('invalid_input', 'The served revision must be a full 40-character commit SHA.');
+  }
+  const studioIndex = (file: string): string | Buffer => {
+    const html = readFileSync(file);
+    if (!opts.revision) return html;
+    return html.toString('utf8').replace('<head>', `<head>
+    <meta name="doc-kun-revision" content="${opts.revision}" />`);
+  };
 
   const plannedScans = new Map<string, PlanResult>();
   const scanSnapshots = new Map<string, string>();
@@ -204,7 +218,7 @@ export function createServer(opts: ServerOptions): ServerInstance {
           .code(200)
           .header('Content-Security-Policy', STUDIO_CSP)
           .type('text/html; charset=utf-8')
-          .send(readFileSync(indexFile));
+          .send(studioIndex(indexFile));
         return;
       }
     }
@@ -1008,7 +1022,7 @@ export function createServer(opts: ServerOptions): ServerInstance {
       if (ext === '.html') {
         void reply.header('Content-Security-Policy', STUDIO_CSP);
       }
-      return reply.type(mime).send(readFileSync(target));
+      return reply.type(mime).send(ext === '.html' ? studioIndex(target) : readFileSync(target));
     });
   }
 

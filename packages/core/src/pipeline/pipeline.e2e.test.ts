@@ -102,7 +102,10 @@ describe('scan → capture → sections → export on the inventory fixture', ()
 
   it('builds verified user sections for passed journeys and developer sections with evidence', () => {
     const sections = buildSections(ws, v11.snapshot.id);
-    const user = sections.filter((s) => s.audience === 'user');
+    const userAll = sections.filter((s) => s.audience === 'user');
+    // A manual with tested steps opens with the README's own description.
+    expect(userAll[0]).toMatchObject({ stableKey: 'user:00-about', publicationState: 'verified' });
+    const user = userAll.slice(1);
     expect(user.length).toBe(2);
     expect(user.every((s) => s.publicationState === 'verified')).toBe(true);
     expect(user.every((s) => s.blocks.some((b) => b.kind === 'asset'))).toBe(true);

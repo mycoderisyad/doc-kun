@@ -1,0 +1,93 @@
+{
+  "id": "jrn_studiooverview000000",
+  "stableKey": "journey:01-choose-version",
+  "title": "Choose the version to work on",
+  "snapshotId": "snap_00000000000000000000",
+  "role": "reader",
+  "locale": "en-US",
+  "baseUrlId": "local",
+  "fixtureId": "studio",
+  "routes": {
+    "home": "/"
+  },
+  "targets": [
+    {
+      "id": "snapshots",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "complementary",
+        "name": "Snapshots",
+        "exact": true
+      },
+      "description": "List of scanned versions"
+    },
+    {
+      "id": "active",
+      "uiElementId": null,
+      "locator": {
+        "by": "text",
+        "value": "Active",
+        "exact": true
+      },
+      "description": "Badge on the active version"
+    },
+    {
+      "id": "scope",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "heading",
+        "name": "Snapshot scope",
+        "exact": true
+      },
+      "description": "Snapshot scope heading"
+    },
+    {
+      "id": "reading",
+      "uiElementId": null,
+      "locator": {
+        "by": "role",
+        "role": "region",
+        "name": "Reading room",
+        "exact": true
+      },
+      "description": "Links to the three guides"
+    }
+  ],
+  "fixtureValues": {},
+  "steps": [
+    {
+      "id": "open-overview",
+      "action": {
+        "kind": "navigate",
+        "routeId": "home"
+      },
+      "assertAfter": [
+        {
+          "kind": "url",
+          "routeId": "home"
+        },
+        {
+          "kind": "visible",
+          "targetId": "snapshots"
+        },
+        {
+          "kind": "visible",
+          "targetId": "scope"
+        },
+        {
+          "kind": "visible",
+          "targetId": "reading"
+        }
+      ],
+      "capture": "after",
+      "highlightIds": [
+        "active"
+      ],
+      "evidenceIds": [],
+      "instructionDraft": "Open Studio. The Snapshots list shows every version that has been scanned, with its commit and how many statements and exports it has; the one marked Active is the version you are working on. Click another version to switch; further down, the overview shows its scan scope and links to the guides written for it."
+    }
+  ],
+  "mutation": "none"
+}

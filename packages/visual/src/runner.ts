@@ -165,8 +165,17 @@ function buildLocator(page: Page, spec: LocatorSpec): Locator {
   }
 }
 
-async function resolveStrictLocator(page: Page, spec: LocatorSpec): Promise<Locator> {
+/**
+ * Waits, within the step's time budget (at most 10 s), for the target to render, then requires exactly
+ * one match. Pages that fetch data render their controls after load, so an immediate count would miss them.
+ */
+async function resolveStrictLocator(page: Page, spec: LocatorSpec, timeoutMs = 5_000): Promise<Locator> {
   const loc = buildLocator(page, spec);
+  try {
+    await loc.first().waitFor({ state: 'attached', timeout: Math.min(timeoutMs, 10_000) });
+  } catch {
+    // The count below reports the miss.
+  }
   const count = await loc.count();
   if (count !== 1) {
     throw new Error(`Strict locator (${spec.by}) expected 1 match, found ${count}`);
@@ -680,7 +689,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
         if (action.kind !== 'navigate') {
           const spec = targetSpecs.get(action.targetId);
           if (!spec) throw new Error(`Unknown target "${action.targetId}"`);
-          const loc = await resolveStrictLocator(page, spec);
+          const loc = await resolveStrictLocator(page, spec, remainingTimeout());
           await loc.waitFor({ state: 'visible', timeout: remainingTimeout() });
           observedLabel = await readObservedLabel(page, loc);
         }
@@ -742,7 +751,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
           }
         } else if (action.kind === 'click') {
           const spec = targetSpecs.get(action.targetId)!;
-          const loc = await resolveStrictLocator(page, spec);
+          const loc = await resolveStrictLocator(page, spec, remainingTimeout());
           await loc.scrollIntoViewIfNeeded({ timeout: remainingTimeout() });
           await loc.click({ timeout: remainingTimeout() });
           await page.waitForLoadState('load', { timeout: remainingTimeout() });
@@ -752,7 +761,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
           if (value === undefined) {
             throw new Error(`Missing fixture value "${action.fixtureValueId}"`);
           }
-          const loc = await resolveStrictLocator(page, spec);
+          const loc = await resolveStrictLocator(page, spec, remainingTimeout());
           await loc.scrollIntoViewIfNeeded({ timeout: remainingTimeout() });
           await loc.fill(value, { timeout: remainingTimeout() });
           if (sensitiveValueIds.has(action.fixtureValueId)) {
@@ -785,7 +794,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
           if (value === undefined) {
             throw new Error(`Missing fixture value "${action.fixtureValueId}"`);
           }
-          const loc = await resolveStrictLocator(page, spec);
+          const loc = await resolveStrictLocator(page, spec, remainingTimeout());
           await loc.scrollIntoViewIfNeeded({ timeout: remainingTimeout() });
           await loc.selectOption(value, { timeout: remainingTimeout() });
           if (sensitiveValueIds.has(action.fixtureValueId)) {
@@ -844,7 +853,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
           if (assertion.kind === 'visible') {
             const spec = targetSpecs.get(assertion.targetId);
             if (!spec) throw new Error(`Unknown assertion target "${assertion.targetId}"`);
-            const loc = await resolveStrictLocator(page, spec);
+            const loc = await resolveStrictLocator(page, spec, remainingTimeout());
             const visResult = await assertVisibleActionable(loc, remainingTimeout());
             assertions.push({
               kind: 'visible',
@@ -857,7 +866,7 @@ export async function runJourney(input: RunJourneyInput): Promise<RunJourneyResu
           } else if (assertion.kind === 'text') {
             const spec = targetSpecs.get(assertion.targetId);
             if (!spec) throw new Error(`Unknown assertion target "${assertion.targetId}"`);
-            const loc = await resolveStrictLocator(page, spec);
+            const loc = await resolveStrictLocator(page, spec, remainingTimeout());
             const actual = normalizeText(await loc.innerText());
             const expected = normalizeText(assertion.expected);
             const passed = actual === expected;
