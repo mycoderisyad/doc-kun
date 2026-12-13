@@ -41,6 +41,7 @@ Documentation drifts because it is written apart from the code and nobody can te
 | **Evidence on every statement** | Each paragraph links to source lines, test definitions, commits or a recorded browser run. Statuses are `observed`, `inferred`, `unverified` and `rejected`. Only verified content is published. |
 | **Whole-repository analysis** | SubQ Savant reads the entire sanitized repository in a single request and proposes cross-file explanations, which a deterministic verifier then accepts or rejects. |
 | **Real annotated screenshots** | Declarative journeys run in Chromium through Playwright. Boxes, arrows and step numbers are drawn from DOM geometry. No vision model and no generated images. |
+| **Many languages** | Declarations, tests, imports and calls are indexed for TypeScript, JavaScript, Rust, Python, Go, Java, C#, C, C++, PHP, Ruby, Swift, Dart, shell and Slint. Any other code file is still tracked as a module. |
 | **Version awareness** | Scan tags or commits, compare snapshots, see which exports went stale, regenerate selectively and write an evidence-linked changelog. |
 | **Four output formats** | Markdown, an offline HTML site with search and themes, print-ready PDF with contents and bookmarks, and editable DOCX. |
 | **Three ways to run it** | Studio (local web app), a CLI for scripts and CI, and an MCP server for coding agents. All three call the same core. |
@@ -52,7 +53,7 @@ Documentation drifts because it is written apart from the code and nobody can te
 flowchart LR
   repo["Git repository<br/>local or GitHub"] --> plan["Scan plan<br/>scope, exclusions, secret findings"]
   plan --> snap["Snapshot<br/>SQLite + content-addressed blobs"]
-  snap --> static["Static analysis<br/>TypeScript index and graph"]
+  snap --> static["Static analysis<br/>code index and graph"]
   snap --> savant["SubQ Savant<br/>whole-repository pass"]
   snap --> journey["Journey runner<br/>Playwright capture"]
   static --> verify["Evidence verifier"]
@@ -65,7 +66,7 @@ flowchart LR
 ```
 
 1. **Scan.** doc-kun reads Git objects directly, applies include and exclude rules, flags secrets and shows the plan before anything is stored.
-2. **Index.** A TypeScript index extracts modules, symbols, routes, tests and UI controls into a graph of imports, calls and renders. These produce `observed` claims with no model involved.
+2. **Index.** A static index extracts modules, symbols, routes, tests and UI controls into a graph of imports, calls and renders, for every [supported language](#language-support). These produce `observed` claims with no model involved.
 3. **Analyze.** With consent, SubQ Savant receives the whole snapshot and proposes claims, features and relationships with exact line citations.
 4. **Verify.** Every claim passes the same deterministic gate. Evidence is re-read from the stored snapshot bytes; a claim whose citation or quoted literal does not match is rejected.
 5. **Capture.** A reviewed journey runs against your running application on loopback and produces annotated screenshots tied to the commit under test.
@@ -350,12 +351,24 @@ Run `pnpm smoke:subq` to confirm the model is available to your key and returns 
 
 ## Scope and limitations
 
-- Static analysis covers TypeScript, JavaScript and TSX, with UI inventory for React and React Router. Other file types are recorded as evidence without graph nodes.
+- Static analysis depth depends on the language, see [Language support](#language-support). Type-level facts such as overload selection, trait or interface dispatch and generics are stated only for TypeScript and JavaScript.
+- UI inventory (routes and controls) and browser captures cover React and React Router. Slint components are indexed from their source, without captures.
 - Verification is deterministic reference checking. It confirms that cited lines exist, are unchanged and contain the quoted literals; it does not prove that a sentence follows from them. Model-written paragraphs are therefore labeled `inferred`.
 - Missing evidence is reported as unknown, not as absence. A test definition is evidence that a test exists, not that it passes.
 - Model output varies between runs on the same input. Results are cached per corpus hash so a published snapshot stays stable.
 - GitHub sources are public repositories. Pull request and issue retrieval is opt-in and capped at 200 per type.
 - Captures require an application reachable on loopback that makes no third-party requests during the journey.
+
+### Language support
+
+| Tier | Languages | What is indexed |
+|---|---|---|
+| Type-aware | TypeScript, JavaScript, TSX, JSX | Declarations, doc comments, tests with their assertions, resolved imports, calls of imported and local bindings, React routes and controls |
+| Structural | Rust, Python, Go, Java, C#, C, C++, PHP, Ruby, Swift, Dart, shell | Declarations with visibility and signature, doc comments, test functions, imports that a path decides, calls that the source text decides |
+| Scanner | Slint | Components, globals, structs, enums, callbacks, `in`/`out` properties, functions, imports and which component uses which |
+| File only | Any other code file | One module node, so the file can be cited; no declarations |
+
+The structural tier parses with tree-sitter grammars compiled to WebAssembly, so there is no native build step. It links a call only when the text decides the target: in Rust a path call (`name()`, `module::name()`, `Type::name()`) resolved through the module tree, `use` declarations and re-exports; in the other languages a bare call to a function of the same file, type or package, or of an imported file. Method calls on values are not linked. Each scan lists what it could not cover in its coverage limitations.
 
 ## Development
 
@@ -388,7 +401,7 @@ docs/adr/      Architecture decision records
 | `pnpm smoke:subq` | Live check of model availability and structured output |
 | `pnpm example` | Two-release example described above |
 
-Design decisions are recorded in [docs/adr](docs/adr): [stack and storage](docs/adr/0001-stack-and-storage.md), [SubQ streaming and run records](docs/adr/0002-subq-streaming-and-run-records.md) and [output layout, exit codes and capture egress](docs/adr/0003-output-layout-exit-codes-egress.md).
+Design decisions are recorded in [docs/adr](docs/adr): [stack and storage](docs/adr/0001-stack-and-storage.md), [SubQ streaming and run records](docs/adr/0002-subq-streaming-and-run-records.md), [output layout, exit codes and capture egress](docs/adr/0003-output-layout-exit-codes-egress.md) and the [multi-language index](docs/adr/0004-multi-language-index.md).
 
 ## License
 

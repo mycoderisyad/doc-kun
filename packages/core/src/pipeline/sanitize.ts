@@ -1,3 +1,4 @@
+import { LOCAL_PATH_START } from '@doc-kun/publishing';
 import { redactSecrets } from '../ingestion/policy.js';
 
 /**
@@ -6,7 +7,8 @@ import { redactSecrets } from '../ingestion/policy.js';
  * claims whose statement would need masking are withheld instead of being altered.
  */
 const EXPORT_PATTERNS: RegExp[] = [
-  /(?:\b[a-z]:[\\/]|(?<![\w.~-])\/(?:Users|home|var|tmp|etc|root|private|opt|usr|srv|mnt|Volumes|Library|System|proc|dev|snap|bin|sbin|lib|lib64|boot)\/|file:\/\/|\\\\[\w.-]+\\)[^\s'"`)]*/gi,
+  // Same definition of an absolute path as the export check, extended to the end of the path.
+  new RegExp(`${LOCAL_PATH_START}[^\\s'"\`)]*`, 'gi'),
   /\bsk-[A-Za-z0-9_-]*/g,
   /FAKE-FIXTURE-SECRET[\w-]*/gi,
   /(?:AKIA|ASIA)[A-Z0-9]{16}/g,

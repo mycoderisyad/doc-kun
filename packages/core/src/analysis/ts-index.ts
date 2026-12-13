@@ -10,12 +10,17 @@ export interface SourceInput {
   content: string;
 }
 
+/** Declaration kinds across languages. The TypeScript indexer emits the first seven. */
+export type SymbolKind =
+  | 'function' | 'class' | 'interface' | 'type' | 'const' | 'variable' | 'component'
+  | 'method' | 'struct' | 'enum' | 'trait' | 'union' | 'module' | 'macro' | 'static' | 'namespace' | 'property' | 'global' | 'callback';
+
 export interface SymbolInfo {
   stableKey: string;
   nodeId: string;
   path: string;
   name: string;
-  kind: 'function' | 'class' | 'interface' | 'type' | 'const' | 'variable' | 'component';
+  kind: SymbolKind;
   exported: boolean;
   signature: string;
   docComment: string | null;

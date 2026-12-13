@@ -42,6 +42,8 @@ export function normalizeForMatch(text: string): string {
       .replace(/([A-Za-z0-9_$)\]])[ \t]*\r?\n\s*(\??\.)(?=[A-Za-z_$])/g, '$1$2')
       .replace(/\/\*\*?|\*\//g, ' ')
       .replace(/^\s*\*\s?/gm, ' ')
+      // Line comment markers at the start of a line, so a sentence spanning `///` lines reads as one.
+      .replace(/^[ \t]*\/\/[/!]?[ \t]?/gm, ' ')
       .replace(/\s+/g, ' ')
       .trim()
   );

@@ -28,6 +28,16 @@ export function unzipDocx(data: Buffer) {
   return z.record(z.string(), z.instanceof(Uint8Array)).parse(parts);
 }
 
+/**
+ * Start of an absolute path on a machine: a drive letter, a well-known root directory that is not
+ * a segment of a longer path, a `file://` URL or a UNC share. The export sanitizer masks what this
+ * matches and the developer/agent export check rejects what is left, so both must share it.
+ */
+export const LOCAL_PATH_START =
+  /(?:\b[a-z]:[\\/]|(?<![\w.~-])\/(?:Users|home|var|tmp|etc|root|private|opt|usr|srv|mnt|Volumes|Library|System|proc|dev|snap|bin|sbin|lib|lib64|boot)\/|file:\/\/|\\\\[\w.-]+\\)/
+    .source;
+const localPathStart = new RegExp(LOCAL_PATH_START, 'i');
+
 const patterns = {
   'local path': /(?:\b[a-z]:[\\/]|\/(?:Users|home|var|tmp|etc|root|private|opt)\/|file:\/\/|\\\\[\w.-]+\\)/i,
   'internal ID': new RegExp('(?:' + ID_PREFIXES.join('|') + ')_[a-z0-9]+', 'i'),
@@ -71,7 +81,7 @@ export function checkContent(bundle: RenderBundle, value: unknown) {
   function visit(v: unknown) {
     if (typeof v === 'string') {
       if (bundle.audience === 'user') scan.check(v);
-      else if (patterns['local path'].test(v) || patterns.secret.test(v))
+      else if (localPathStart.test(v) || patterns.secret.test(v))
         throw new DocKunError('verification_failed', 'Export contains a secret or absolute path.');
     } else if (v && typeof v === 'object') Object.values(v).forEach(visit);
   }

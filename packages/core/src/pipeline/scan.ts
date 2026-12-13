@@ -12,6 +12,8 @@ import {
   type Snapshot,
 } from '@doc-kun/contracts';
 import { extractUiInventory, type UiInventory } from '@doc-kun/visual';
+import { mergeIndexes, type CodeIndex } from '../analysis/code-index.js';
+import { buildLanguageIndex } from '../analysis/lang/index.js';
 import { buildTsIndex, isAnalyzable, type TsIndex } from '../analysis/ts-index.js';
 import { verifyCandidate, storeVerified, type VerifiedClaim } from '../evidence/verifier.js';
 import { Git } from '../ingestion/git.js';
@@ -59,7 +61,8 @@ export async function planScan(
 export interface ScanOutcome {
   snapshot: Snapshot;
   coverage: Coverage;
-  index: TsIndex;
+  /** Declarations, imports, calls and tests for every indexed language. */
+  index: CodeIndex;
   inventory: UiInventory;
   claims: { observed: number; inferred: number; unverified: number; rejected: number };
   rejected: VerifiedClaim[];
@@ -80,8 +83,16 @@ export async function executeScan(ws: Workspace, planned: PlanResult, opts: { no
   if (git && prepared.commitSha && !prepared.plan.dirty) {
     history = await collectHistory(git, pre.snapshot, ws.config.history.maxCommits, now);
   }
+  // The static index runs on the preliminary snapshot (same ID and file evidence) so that what it
+  // could not cover is part of the stored coverage record.
+  const sources = prepared.files.map((f) => ({ path: f.path, content: f.content.toString('utf8') }));
+  const fileEvidenceByPath = new Map(pre.fileEvidence.map((e) => [e.locator.path as string, e.id]));
+  const tsIndex = buildTsIndex(pre.snapshot, sources.filter((s) => isAnalyzable(s.path)), fileEvidenceByPath, now);
+  const langIndex = await buildLanguageIndex(pre.snapshot, sources.filter((s) => !isAnalyzable(s.path)), fileEvidenceByPath, now);
+  const index = mergeIndexes([tsIndex, langIndex]);
+
   let githubStatus: Coverage['githubMetadata'] = 'unavailable';
-  const extraLimitations: string[] = [...(history?.limitations ?? [])];
+  const extraLimitations: string[] = [...(history?.limitations ?? []), ...langIndex.limitations];
   let githubEvidence: Evidence[] = [];
   const {includePrs=false,includeIssues=false}=planned.plan.history;
   if (planned.githubUrl && (includePrs || includeIssues)) {
@@ -111,9 +122,6 @@ export async function executeScan(ws: Workspace, planned: PlanResult, opts: { no
   if (snapshot.id !== pre.snapshot.id) throw new DocKunError('internal', 'snapshot identity changed during scan');
 
   const store = ws.store;
-  const sources = prepared.files.map((f) => ({ path: f.path, content: f.content.toString('utf8') }));
-  const fileEvidenceByPath = new Map(fileEvidence.map((e) => [e.locator.path as string, e.id]));
-  const index = buildTsIndex(snapshot, sources.filter((s) => isAnalyzable(s.path)), fileEvidenceByPath, now);
 
   // UI inventory (visual package) with span evidence minted here.
   const textByPath = new Map(sources.map((s) => [s.path, s.content]));
@@ -129,7 +137,7 @@ export async function executeScan(ws: Workspace, planned: PlanResult, opts: { no
       },
     },
   );
-  const ui = inventoryGraph(snapshot, inventory, index);
+  const ui = inventoryGraph(snapshot, inventory, tsIndex);
 
   store.transaction(() => {
     store.putSnapshot(snapshot, coverage);

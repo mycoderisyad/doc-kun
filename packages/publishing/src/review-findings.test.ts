@@ -166,6 +166,17 @@ it('applies the full ID and source path checks to client content only', async ()
   }
 });
 
+it('rejects machine paths in developer content but not a root directory name inside a longer path', async () => {
+  const developer = { ...(await testData(root)), audience: 'developer' as const };
+  // Path literals and routes that occur in source excerpts and are not paths on a machine.
+  for (const text of ['const JAR: &str = "/data/local/tmp/server.jar";', 'top("/api/users/:id", 300)', 'cache at build/tmp/out.bin', '"-/var/log"']) {
+    expect(() => checkContent(developer, text), text).not.toThrow();
+  }
+  for (const text of ['C:\\Users\\dev\\repo\\notes.txt', 'c:/work/repo', 'see /home/dev/.ssh/config', 'open("/etc/passwd")', 'file:///srv/app', '\\\\fileserver\\share\\x', 'key sk-live-123']) {
+    expect(() => checkContent(developer, text), text).toThrow(/secret or absolute path/);
+  }
+});
+
 it.each([renderMarkdown, renderHtmlSite, renderPdf, renderDocx])(
   'requires an explicit asset root for %s',
   async (render) => {

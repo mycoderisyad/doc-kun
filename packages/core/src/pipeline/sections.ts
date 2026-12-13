@@ -6,9 +6,18 @@ import {
   type DocSection,
   type GraphNode,
 } from '@doc-kun/contracts';
+import { languageOf } from '../ingestion/policy.js';
 import type { Workspace } from './workspace.js';
 
 const PUBLISHABLE = new Set(['observed', 'inferred']);
+
+const FENCE: Record<string, string> = { shell: 'bash' };
+
+/** Code fence language for a source path. TSX and JSX keep their base language. */
+function fenceLanguage(path: string): string {
+  const language = languageOf(path);
+  return FENCE[language] ?? language;
+}
 
 function paragraphs(claims: Claim[]): DocBlock[] {
   let previous: string | undefined;
@@ -159,7 +168,7 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
       'dev:03-example-' + i,
       'Example · ' + example.subjectId.split('#').slice(1).join('#'),
       [example],
-      [{ kind: 'code', evidenceId, language: 'typescript' }],
+      [{ kind: 'code', evidenceId, language: fenceLanguage(pathOfSubject(example.subjectId) ?? '') }],
       [],
     );
   }
@@ -226,7 +235,7 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
       .map((n) => ({
         kind: 'code' as const,
         evidenceId: n.evidenceIds[0] as string,
-        language: /\.(tsx?|mts|cts)$/.test(path) ? 'typescript' : 'javascript',
+        language: fenceLanguage(path),
       }));
     const callEdges = edges.filter(
       (e) => (e.relation === 'calls' || e.relation === 'renders') && symbolNodes.some((n) => n.id === e.from),

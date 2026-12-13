@@ -182,7 +182,13 @@ export const LANGUAGE_BY_EXT: Record<string, string> = {
   js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
   json: 'json', md: 'markdown', mdx: 'markdown', yml: 'yaml', yaml: 'yaml', css: 'css', scss: 'css', html: 'html',
   py: 'python', go: 'go', rs: 'rust', java: 'java', kt: 'kotlin', rb: 'ruby', php: 'php', cs: 'csharp', swift: 'swift',
-  sql: 'sql', sh: 'shell', toml: 'toml',
+  sql: 'sql', sh: 'shell', bash: 'shell', zsh: 'shell', ksh: 'shell', toml: 'toml',
+  c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', hh: 'cpp', hxx: 'cpp',
+  dart: 'dart', slint: 'slint', kts: 'kotlin', scala: 'scala', sc: 'scala', lua: 'lua', ex: 'elixir', exs: 'elixir',
+  zig: 'zig', ps1: 'powershell', psm1: 'powershell', m: 'objective-c', mm: 'objective-c', vue: 'vue', svelte: 'svelte',
+  sol: 'solidity', r: 'r', jl: 'julia', hs: 'haskell', erl: 'erlang', clj: 'clojure', cljs: 'clojure',
+  groovy: 'groovy', gradle: 'groovy', pl: 'perl', pm: 'perl', fs: 'fsharp', fsx: 'fsharp', ml: 'ocaml', mli: 'ocaml',
+  nim: 'nim', cr: 'crystal', vb: 'visual-basic', pas: 'pascal', proto: 'protobuf', graphql: 'graphql', gql: 'graphql',
 };
 
 export function languageOf(path: string): string {
@@ -192,4 +198,7 @@ export function languageOf(path: string): string {
   return LANGUAGE_BY_EXT[base.slice(dot + 1).toLowerCase()] ?? 'text';
 }
 
-export const PARSED_LANGUAGES = new Set(['typescript', 'javascript']);
+/** Languages indexed at declaration level. Other code files are indexed as files only. */
+export const PARSED_LANGUAGES = new Set([
+  'typescript', 'javascript', 'rust', 'python', 'go', 'java', 'csharp', 'c', 'cpp', 'php', 'ruby', 'swift', 'dart', 'shell', 'slint',
+]);

@@ -6,7 +6,7 @@ import { markdown } from './markdown.js';
 import { printPdf } from './pdf.js';
 
 export { publishAtomically } from './files.js';
-export { scanClientLeakage, type LeakageReport } from './leakage.js';
+export { LOCAL_PATH_START, scanClientLeakage, type LeakageReport } from './leakage.js';
 export type { RenderOptions, PdfOptions } from './export.js';
 
 export function renderMarkdown(
