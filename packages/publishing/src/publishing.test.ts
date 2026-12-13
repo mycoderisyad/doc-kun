@@ -121,7 +121,10 @@ it('opens offline over file, searches, navigates graph links and displays develo
   const result = await renderHtmlSite(bundle, out, { assetRoot: root });
   const file = join(out, result.artifactPath);
   const html = await readFile(file, 'utf8');
-  expect(html).not.toMatch(/https?:\/\/|javascript:|<img src=x/);
+  // Studio's stylesheet draws icons as SVG data URIs; their XML namespace is not a fetched URL.
+  expect(html.replaceAll("xmlns='http://www.w3.org/2000/svg'", '')).not.toMatch(/https?:\/\/|javascript:|<img src=x/);
+  expect(html).toContain('class="sidebar"');
+  expect(html).toContain('class="reading"');
   expect(html).toContain('Content-Security-Policy');
   expect(html).not.toContain('</script><script>alert(1)');
   for (const status of ['observed', 'inferred', 'unverified']) expect(html).toContain('class="edge ' + status + '"');

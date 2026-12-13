@@ -263,7 +263,8 @@
   max-width: 42rem;
   margin-top: 3.5rem;
 }
-.chapter-links button {
+.chapter-links button,
+.chapter-links a {
   display: grid;
   gap: 0.25rem;
   padding: 0.875rem 1rem;
@@ -274,10 +275,15 @@
   text-align: left;
   transition: border-color 0.12s;
 }
-.chapter-links button:hover {
+.chapter-links a {
+  text-decoration: none;
+}
+.chapter-links button:hover,
+.chapter-links a:hover {
   border-color: var(--muted);
 }
-.chapter-links button.next {
+.chapter-links button.next,
+.chapter-links a.next {
   grid-column: -2;
   text-align: right;
 }

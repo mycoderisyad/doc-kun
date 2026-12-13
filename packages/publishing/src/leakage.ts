@@ -55,6 +55,8 @@ function checker(bundle: RenderBundle) {
     .filter((s): s is string => !!s);
   function check(text: string) {
     const normalized = text
+      // Embedded typefaces are doc-kun's own binary assets; base64 can spell a secret-like prefix by chance.
+      .replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, 'url()')
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
       .replaceAll('&quot;', '"')

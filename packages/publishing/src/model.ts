@@ -72,6 +72,17 @@ function safeVersionHref(href: string, audience: RenderBundle['audience']) {
   return !!sibling && sibling[1] !== '.' && sibling[1] !== '..' && sibling[2] === audience;
 }
 
+/** Sidebar group of a chapter, the same grouping Studio's documentation sidebar uses. */
+export function chapterGroup(stableKey: string, audience: RenderBundle['audience']): string {
+  if (audience === 'user') return 'Walkthroughs';
+  if (audience === 'agent') return 'Context';
+  if (stableKey.startsWith('dev:03-example-')) return 'Examples';
+  if (['dev:architecture', 'dev:history', 'dev:tests', 'dev:ui', 'dev:notes'].includes(stableKey)) return 'Reference';
+  if (stableKey.startsWith('dev:module:')) return 'Modules';
+  if (stableKey.startsWith('dev:feature:')) return 'Features';
+  return 'Guide';
+}
+
 function byId<T extends { id: string }>(records: T[]) {
   const map = new Map(records.map((r) => [r.id, r]));
   if (map.size !== records.length) throw new DocKunError('invalid_input', 'Duplicate record identifier.');
@@ -264,6 +275,7 @@ export function prepare(bundle: RenderBundle) {
   const chapters = selected.map((s, i) => ({
     anchor: anchor(i),
     title: s.title,
+    group: chapterGroup(s.stableKey, audience),
     draft: s.publicationState === 'draft',
     blocks: s.blocks.flatMap((block) => project(block, i) ?? []),
   }));
