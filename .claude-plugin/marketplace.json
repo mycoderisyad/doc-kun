@@ -1,0 +1,14 @@
+{
+  "name": "doc-kun",
+  "owner": { "name": "mycoderisyad", "url": "https://github.com/mycoderisyad" },
+  "description": "The doc-kun plugin for Claude Code.",
+  "plugins": [
+    {
+      "name": "doc-kun",
+      "source": "./plugins/doc-kun",
+      "description": "Generate evidence-linked documentation for the current repository with doc-kun and SubQ Savant, and read it through the doc-kun MCP server.",
+      "category": "documentation",
+      "tags": ["documentation", "mcp"]
+    }
+  ]
+}

@@ -224,6 +224,9 @@ importers:
       '@doc-kun/mcp':
         specifier: workspace:*
         version: link:../mcp
+      '@doc-kun/server':
+        specifier: workspace:*
+        version: link:../server
       commander:
         specifier: 15.1.0
         version: 15.1.0

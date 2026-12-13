@@ -23,7 +23,7 @@ function run(code: number, ...args: string[]): unknown {
     shell: false,
     encoding: 'utf8',
     timeout: 60000,
-    env: { ...process.env, SUBQ_API_KEY: '' },
+    env: { ...process.env, SUBQ_API_KEY: '', DOC_KUN_CONFIG_DIR: join(root, 'user-config') },
   });
   expect(child.status, child.stderr + child.stdout).toBe(code);
   return z.record(z.string(), z.unknown()).parse(JSON.parse(child.stdout));
@@ -114,4 +114,23 @@ it('scans tagged Git objects, requires explicit consent, publishes offline, and 
   expect(run(0, 'status')).toMatchObject({
     staleExports: expect.arrayContaining([expect.objectContaining({ snapshotId: first.id })]),
   });
+});
+
+it('stores the SubQ key in the user profile, shows only its last characters and removes it', () => {
+  const key = 'test-key-abcdef123456';
+  expect(run(0, 'auth', 'status')).toMatchObject({ configured: false, source: 'none', key: null });
+  const login = spawnSync(process.execPath, [cli, 'auth', 'login', '--key-stdin', '--skip-check', '--json'], {
+    cwd: root,
+    input: key + '\n',
+    encoding: 'utf8',
+    env: { ...process.env, SUBQ_API_KEY: '', DOC_KUN_CONFIG_DIR: join(root, 'user-config') },
+  });
+  expect(login.status, login.stderr).toBe(0);
+  expect(login.stdout).not.toContain(key);
+  expect(JSON.parse(login.stdout)).toMatchObject({ saved: true, key: '••••3456', check: 'skipped' });
+  expect(readFileSync(join(root, 'user-config', 'credentials.json'), 'utf8')).toContain(key);
+  expect(existsSync(join(root, '.doc-kun', 'credentials.json'))).toBe(false);
+  expect(run(0, 'auth', 'status')).toMatchObject({ configured: true, source: 'stored', key: '••••3456' });
+  expect(run(0, 'auth', 'logout')).toMatchObject({ removed: true });
+  run(2, 'auth', 'unknown');
 });

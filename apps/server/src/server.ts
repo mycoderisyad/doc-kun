@@ -183,7 +183,7 @@ export function createServer(opts: ServerOptions): ServerInstance {
     ((workspace: Workspace): Provider => {
       if (workspace.config.ai.provider !== 'subq') {
         throw new DocKunError('provider_unavailable', `Provider "${workspace.config.ai.provider}" requires explicit injection in test mode`, {
-          hint: 'Configure ai.provider: subq and set SUBQ_API_KEY in the environment.',
+          hint: 'Configure ai.provider: subq, then run `doc-kun auth login` or set SUBQ_API_KEY.',
         });
       }
       return new SubqProvider({ model: workspace.config.ai.model });

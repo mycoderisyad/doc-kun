@@ -1,0 +1,10 @@
+{
+  "name": "doc-kun",
+  "version": "0.1.0",
+  "description": "Evidence-linked developer guides, client manuals with real screenshots and agent context, written by doc-kun with SubQ Savant. Includes the doc-kun MCP server.",
+  "author": { "name": "mycoderisyad", "url": "https://github.com/mycoderisyad" },
+  "homepage": "https://github.com/mycoderisyad/doc-kun#readme",
+  "repository": "https://github.com/mycoderisyad/doc-kun",
+  "license": "MIT",
+  "keywords": ["documentation", "developer-docs", "mcp", "subq"]
+}

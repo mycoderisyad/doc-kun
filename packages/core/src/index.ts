@@ -8,6 +8,7 @@ export * from './analysis/ts-index.js';
 export * from './evidence/verifier.js';
 export * from './provider/provider.js';
 export * from './provider/subq.js';
+export * from './provider/credentials.js';
 export * from './provider/fixture.js';
 export * from './provider/context.js';
 export * from './analysis/global.js';

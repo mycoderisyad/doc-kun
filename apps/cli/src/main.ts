@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { Command, CommanderError } from 'commander';
 import { z } from 'zod';
 import { DocKunError, ExitCode, exitCodeFor } from '@doc-kun/contracts';
@@ -12,6 +13,7 @@ const json = process.argv.includes('--json');
 let stdio = false;
 const program = new Command()
   .name('doc-kun')
+  .version(z.object({ version: z.string() }).parse(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))).version)
   .exitOverride()
   .configureOutput({
     writeErr: () => {},
@@ -117,6 +119,28 @@ command('serve', 'Preview generated HTML on loopback')
   .option('--output <directory>', 'published output directory in the workspace')
   .option('--port <number>', 'port (default 4173)');
 command('mcp', 'Run MCP over stdio');
+program
+  .command('auth')
+  .description('Store, check or remove the SubQ API key in your user profile')
+  .argument('<action>', 'login, status or logout')
+  .option('--key-stdin', 'read the key from standard input instead of a hidden prompt')
+  .option('--skip-check', 'save without asking SubQ to confirm the key')
+  .action(async function (action: string) {
+    const o = z.object({ json: z.boolean().optional(), keyStdin: z.boolean().optional(), skipCheck: z.boolean().optional() }).parse(this.optsWithGlobals());
+    const { auth } = await import('./auth.js');
+    console.log(JSON.stringify(await auth(action, o), null, o.json ? undefined : 2));
+  });
+program
+  .command('studio')
+  .description('Open Studio for this project on loopback')
+  .option('--port <number>', 'port (default 4174)')
+  .action(async function () {
+    const o = z
+      .object({ root: z.string().default('.'), json: z.boolean().optional(), port: z.coerce.number().int().min(0).max(65535).default(4174) })
+      .parse(this.optsWithGlobals());
+    const { studio } = await import('./studio.js');
+    await studio(o.root, o.port, abort.signal, !!o.json);
+  });
 
 function failure(err: unknown): DocKunError {
   if (err instanceof DocKunError) return err;

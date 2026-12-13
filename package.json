@@ -29,7 +29,8 @@
     "test:integration": "pnpm build:ts && vitest run --config vitest.integration.config.ts",
     "bench": "pnpm build:ts && node benchmarks/run.mjs",
     "smoke:subq": "pnpm build:ts && node scripts/smoke-subq.ts",
-    "fixture:setup": "node --experimental-strip-types scripts/fixture-setup.ts"
+    "fixture:setup": "node --experimental-strip-types scripts/fixture-setup.ts",
+    "release:pack": "pnpm build && node scripts/pack-release.ts --pack"
   },
   "devDependencies": {
     "typescript": "6.0.3",

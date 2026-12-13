@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { DocKunError } from '@doc-kun/contracts';
 import type { Provider, StructuredRequest, StructuredResult } from './provider.js';
+import { resolveApiKey } from './credentials.js';
 
 export const SUBQ_BASE_URL = 'https://api.subq.ai/v1';
 export const SUBQ_DEFAULT_MODEL = 'subq-savant-1.4';
@@ -20,7 +21,7 @@ export interface SubqOptions {
 /**
  * SubQ Savant via the OpenAI-compatible Chat Completions endpoint (docs.subq.ai, verified
  * 2026-12-13: response_format json_schema with strict, reasoning_effort low|high|max, max_tokens).
- * The API key is read from the environment only and is never logged or persisted.
+ * The API key comes from SUBQ_API_KEY or `doc-kun auth login` (user profile); it is never logged.
  */
 export class SubqProvider implements Provider {
   readonly id = 'subq';
@@ -32,10 +33,10 @@ export class SubqProvider implements Provider {
   private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(opts: SubqOptions = {}) {
-    const apiKey = opts.apiKey ?? process.env['SUBQ_API_KEY'];
+    const apiKey = opts.apiKey ?? resolveApiKey().key;
     if (!apiKey) {
-      throw new DocKunError('provider_missing_key', 'SUBQ_API_KEY is not set', {
-        hint: 'Export SUBQ_API_KEY in your shell (never in config files), or use --offline for deterministic-only output.',
+      throw new DocKunError('provider_missing_key', 'No SubQ API key is configured', {
+        hint: 'Run `doc-kun auth login` once (the key is stored in your user profile, not the project), set SUBQ_API_KEY, or use --offline for deterministic-only output.',
       });
     }
     this.model = opts.model ?? SUBQ_DEFAULT_MODEL;
@@ -57,6 +58,22 @@ export class SubqProvider implements Provider {
       for await (const m of this.client.models.list(signal ? { signal } : undefined)) models.push(m.id);
       const available = models.includes(this.model);
       return { available, models, detail: available ? `model ${this.model} listed` : `model ${this.model} not in /models` };
+    } catch (error) {
+      throw mapError(error);
+    }
+  }
+
+  /**
+   * Confirms the key itself. The model list is public (verified 2026-12-13: an invalid key still
+   * lists models), so this sends the smallest billable request: one user word, one output token.
+   */
+  async verifyKey(signal?: AbortSignal): Promise<{ valid: true; detail: string }> {
+    try {
+      await this.client.chat.completions.create(
+        { model: this.model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 },
+        signal ? { signal } : undefined,
+      );
+      return { valid: true, detail: `key accepted by ${this.model}` };
     } catch (error) {
       throw mapError(error);
     }
@@ -179,7 +196,7 @@ function mapError(error: unknown): DocKunError {
   if (error instanceof OpenAI.APIError) {
     const status = error.status;
     if (status === 401 || status === 403) {
-      return new DocKunError('provider_unavailable', `SubQ rejected the credentials (HTTP ${status})`, { hint: 'Check SUBQ_API_KEY and account access.' });
+      return new DocKunError('provider_unavailable', `SubQ rejected the credentials (HTTP ${status})`, { hint: 'Check the key with `doc-kun auth status`, run `doc-kun auth login` again, and check account access.' });
     }
     if (status === 404) return new DocKunError('provider_unavailable', 'SubQ model or endpoint not found (HTTP 404)', { hint: 'Verify the model ID with `doc-kun provider check`.' });
     if (status === 429) return new DocKunError('provider_failure', 'SubQ rate limit reached (HTTP 429)', { hint: 'Wait and retry, or lower request concurrency.' });

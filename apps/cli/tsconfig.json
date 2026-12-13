@@ -3,5 +3,5 @@
   "compilerOptions": { "rootDir": "src", "outDir": "dist", "tsBuildInfoFile": "dist/.tsbuildinfo" },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"],
-  "references": [{ "path": "../../packages/contracts" }, { "path": "../../packages/core" }, { "path": "../mcp" }]
+  "references": [{ "path": "../../packages/contracts" }, { "path": "../../packages/core" }, { "path": "../mcp" }, { "path": "../server" }]
 }

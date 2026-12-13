@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "doc-kun": {
+      "command": "npx",
+      "args": ["-y", "doc-kun", "--root", "${CLAUDE_PROJECT_DIR}", "mcp"]
+    }
+  }
+}

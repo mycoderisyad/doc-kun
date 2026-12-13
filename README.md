@@ -147,87 +147,130 @@ Studio is the local web app for reviewing scope, generating guides and reading t
 ### Requirements
 
 - Node.js 24 or later
-- pnpm 12
 - Git
-- Chromium for Playwright (installed by the command below), used for captures and PDF
+- Chromium for Playwright, only for PDF output and client-manual screenshots:
+
+```bash
+npx playwright install chromium
+```
 
 ### Install
 
-```powershell
-git clone https://github.com/mycoderisyad/doc-kun.git
-cd doc-kun
-pnpm install --frozen-lockfile
-pnpm --filter @doc-kun/server exec playwright install chromium
+```bash
+npm install -g doc-kun
 ```
 
-### Run the bundled example
+Or run any command without installing, for example `npx doc-kun --help`.
 
-The repository includes a small inventory application with two tagged releases. Review the [stock entry journey](packages/visual/journeys/stock-entry.journey.json), then run:
+### Add your SubQ key
 
-```powershell
-pnpm example --approve-fixture
+doc-kun sends the analysis to SubQ Savant with your own key. Log in once per machine:
+
+```bash
+doc-kun auth login
 ```
 
-This creates a fresh Git repository under `fixtures/inventory-app/.work/`, scans `v1.0.0` and `v1.1.0`, runs the journey in Chromium, exports all three guides for both releases and writes a changelog between them. When it finishes it prints a Studio URL to open. The screenshots in this README come from this run. It needs no API key.
+The key is typed at a hidden prompt, confirmed with a one-token request to SubQ, and stored in your user profile, not in any project:
 
-To add Savant analysis to the second release, put your key in `.env` (see [`.env.example`](.env.example)) and run:
+| System | Location |
+|---|---|
+| Windows | `%APPDATA%\doc-kun\credentials.json` |
+| macOS | `~/Library/Application Support/doc-kun/credentials.json` |
+| Linux | `$XDG_CONFIG_HOME/doc-kun/credentials.json` (default `~/.config/doc-kun/`) |
 
-```powershell
-pnpm build
-node --env-file=.env scripts/example.ts --approve-fixture --consent-remote
+`doc-kun auth status` shows which key is in use (last four characters only) and `doc-kun auth logout` removes it. `SUBQ_API_KEY` in the environment takes precedence, for CI. Without a key, add `--offline` and doc-kun writes the guide from the code, README and history alone.
+
+### Generate your first guide
+
+From your project's root:
+
+```bash
+doc-kun init --apply
+doc-kun scan --source . --dry-run
+doc-kun generate --consent-remote --audience developer,agent
+doc-kun studio
 ```
 
-`--consent-remote` sends the filtered example source, tests, documentation, static graph and Git history to SubQ.
+`scan --dry-run` lists every file that would be read, the exclusions, any text that looks like a secret and the estimated size, before anything is stored or sent. `--consent-remote` is your approval to send that scope to SubQ. `doc-kun studio` opens Studio at `http://127.0.0.1:4174` to read the result.
+
+### Use it from Claude Code
+
+The repository is also a Claude Code plugin marketplace:
+
+```text
+/plugin marketplace add mycoderisyad/doc-kun
+/plugin install doc-kun@doc-kun
+```
+
+Then ask for documentation in your project:
+
+```text
+/doc-kun:doc-kun developer guide and agent context
+```
+
+The command runs the doc-kun CLI. The writing is done by SubQ Savant with your key from `doc-kun auth login`, not by Claude: Claude shows you the scan plan, asks before anything is sent, and reports the files doc-kun wrote. The plugin also starts the doc-kun MCP server, so Claude can read the stored evidence afterwards.
+
+### Use it from another agent
+
+Any MCP host can start the server with `npx`:
+
+```json
+{
+  "mcpServers": {
+    "doc-kun": {
+      "command": "npx",
+      "args": ["-y", "doc-kun", "--root", "/absolute/path/to/your/project", "mcp"]
+    }
+  }
+}
+```
 
 ## Using doc-kun on your project
 
 ### With Studio
 
-```powershell
-pnpm build
-node apps/server/dist/main.js --root C:\path\to\your\project
+```bash
+doc-kun studio
 ```
 
 Open the printed URL (default `http://127.0.0.1:4174`), then:
 
 1. **Scan & Consent.** Review the files, exclusions and secret findings, then scan.
-2. **Generate guides.** Choose formats for each audience. To include Savant, start the server with `SUBQ_API_KEY` set and approve the displayed scope.
+2. **Generate guides.** Choose formats for each audience. To include Savant, log in with `doc-kun auth login` first and approve the displayed scope.
 3. **Client manual.** Review a suggested page tour or import a journey JSON file, enter the loopback URL of your running application and approve the steps. For a committed snapshot the application must expose the matching full Git SHA in a `doc-kun-revision` meta tag, so a screenshot cannot be attributed to the wrong version.
 4. **Documentation.** Read the guides, search with Ctrl/Cmd+K, open evidence from any reference number and compare a chapter across versions.
-5. **Exports & Updates.** After scanning a newer release, review which exports are stale and regenerate the affected sections.
-
-`pnpm dev` builds and starts Studio for the current directory.
+5. **Exports & Updates.** Download the PDF or DOCX files, and after scanning a newer release, review which exports are stale and regenerate the affected sections.
 
 ### With the CLI
 
-Run `pnpm build` once, then call the CLI with `pnpm doc-kun`. Pass `--root <directory>` to target another project.
+Run commands from the project root, or pass `--root <directory>` to target another project.
 
 ```powershell
 # Preview, then save the configuration
-pnpm doc-kun init --dry-run
-pnpm doc-kun init --apply
+doc-kun init --dry-run
+doc-kun init --apply
 
 # Inspect the scan plan, then scan
-pnpm doc-kun scan --source . --dry-run
-pnpm doc-kun scan --source .
+doc-kun scan --source . --dry-run
+doc-kun scan --source .
 
 # Generate from deterministic evidence only
-pnpm doc-kun generate --offline --audience developer,agent
+doc-kun generate --offline --audience developer,agent
 
 # Generate with SubQ Savant after reviewing the scan plan
-pnpm doc-kun generate --consent-remote --audience developer,agent
+doc-kun generate --consent-remote --audience developer,agent
 
 # Check verification results and preview the HTML site
-pnpm doc-kun verify
-pnpm doc-kun serve
+doc-kun verify
+doc-kun serve
 ```
 
 Capture a journey against a running application, export the client manual and write a changelog between two scanned releases:
 
 ```powershell
-pnpm doc-kun capture --journey packages/visual/journeys/stock-entry.journey.json --base-url http://127.0.0.1:5174 --approve-execution --allow-mutation
-pnpm doc-kun export --audience user --format pdf,docx
-pnpm doc-kun changelog --from v1.0.0 --to v1.1.0
+doc-kun capture --journey packages/visual/journeys/stock-entry.journey.json --base-url http://127.0.0.1:5174 --approve-execution --allow-mutation
+doc-kun export --audience user --format pdf,docx
+doc-kun changelog --from v1.0.0 --to v1.1.0
 ```
 
 ### Output layout
@@ -264,20 +307,22 @@ A published version folder is immutable. Re-exporting an unchanged snapshot reus
 | `status` | List snapshots, exports and jobs |
 | `approve` | Grant one MCP update for 15 minutes |
 | `serve` | Preview published HTML on loopback (port 4173) |
+| `studio` | Open Studio for the project on loopback (port 4174) |
+| `auth` | `login`, `status` or `logout` for the SubQ key in your user profile |
 | `mcp` | Run the MCP server over stdio |
 
-Global options: `--root <directory>`, `--json`, `--offline`. Run `pnpm doc-kun help <command>` for the full option list.
+Global options: `--root <directory>`, `--json`, `--offline`. Run `doc-kun help <command>` for the full option list and `doc-kun --version` for the installed version.
 
 ## MCP server
 
-doc-kun exposes its stored evidence to coding agents over stdio. Configure your MCP host with `node` as the executable and these arguments:
+doc-kun exposes its stored evidence to coding agents over stdio. The Claude Code plugin configures it for you; for other hosts use `npx`:
 
 ```json
 {
   "mcpServers": {
     "doc-kun": {
-      "command": "node",
-      "args": ["/absolute/path/to/doc-kun/apps/cli/dist/main.js", "--root", "/absolute/path/to/your/project", "mcp"]
+      "command": "npx",
+      "args": ["-y", "doc-kun", "--root", "/absolute/path/to/your/project", "mcp"]
     }
   }
 }
@@ -333,13 +378,14 @@ visual:
 
 | Environment variable | Purpose |
 |---|---|
-| `SUBQ_API_KEY` | SubQ API key. Read by the CLI and the Studio server only; never written to disk or logs. |
+| `SUBQ_API_KEY` | SubQ API key. Overrides the key stored by `doc-kun auth login`; never written to disk or logs. |
+| `DOC_KUN_CONFIG_DIR` | Directory for the stored key instead of the platform default. |
 | `GITHUB_TOKEN` | Optional read-only token that raises the GitHub API rate limit for public repositories. |
 | `DOC_KUN_ROOT` | Workspace directory for the Studio server (default: current directory). |
 | `DOC_KUN_PORT` | Studio server port (default: `4174`). |
 | `DOC_KUN_REVISION` | Full commit SHA the served Studio was built from (also `--revision`). Studio pages then carry it as the `doc-kun-revision` meta tag, so Studio itself can be captured for a client manual. |
 
-Run `pnpm smoke:subq` to confirm the model is available to your key and returns schema-valid structured output.
+Run `doc-kun auth status` to see which key is in use. From a source checkout, `pnpm smoke:subq` confirms the model returns schema-valid structured output.
 
 ## Privacy and safety
 
@@ -373,17 +419,42 @@ The structural tier parses with tree-sitter grammars compiled to WebAssembly, so
 
 ## Development
 
+### From source
+
+```bash
+git clone https://github.com/mycoderisyad/doc-kun.git
+cd doc-kun
+pnpm install --frozen-lockfile
+pnpm --filter @doc-kun/server exec playwright install chromium
+pnpm build
+```
+
+`pnpm doc-kun <command>` runs the CLI from the checkout and `pnpm dev` starts Studio for the current directory.
+
+### Run the bundled example
+
+The repository includes a small inventory application with two tagged releases. Review the [stock entry journey](packages/visual/journeys/stock-entry.journey.json), then run:
+
+```bash
+pnpm example --approve-fixture
+```
+
+This creates a fresh Git repository under `fixtures/inventory-app/.work/`, scans `v1.0.0` and `v1.1.0`, runs the journey in Chromium, exports all three guides for both releases and writes a changelog between them. When it finishes it prints a Studio URL to open. The screenshots in this README come from this run. It needs no API key. Add `--consent-remote` to include Savant analysis for the second release with the key from `doc-kun auth login`.
+
+### Layout
+
 ```text
 apps/
   cli/         Command line interface
   mcp/         MCP server (stdio)
   server/      Loopback HTTP server for Studio
   studio/      React web app
+plugins/       Claude Code plugin (skill and MCP configuration)
 packages/
   contracts/   Zod schemas shared by every package
   core/        Ingestion, store, analysis, provider, verifier, pipelines
   visual/      UI inventory, journey runner, annotation
-  publishing/  Markdown, HTML, PDF and DOCX renderers
+  publishing/  Markdown, HTML, PDF and DOCX renderers, and the shared Studio theme
 fixtures/      Inventory application with two reproducible releases
 benchmarks/    Gold labels and the benchmark runner
 docs/adr/      Architecture decision records
@@ -401,8 +472,9 @@ docs/adr/      Architecture decision records
 | `pnpm bench` | Benchmark on the inventory fixture against gold labels |
 | `pnpm smoke:subq` | Live check of model availability and structured output |
 | `pnpm example` | Two-release example described above |
+| `pnpm release:pack` | Build and pack the `doc-kun` npm package into `release/` |
 
-Design decisions are recorded in [docs/adr](docs/adr): [stack and storage](docs/adr/0001-stack-and-storage.md), [SubQ streaming and run records](docs/adr/0002-subq-streaming-and-run-records.md), [output layout, exit codes and capture egress](docs/adr/0003-output-layout-exit-codes-egress.md) and the [multi-language index](docs/adr/0004-multi-language-index.md).
+Design decisions are recorded in [docs/adr](docs/adr): [stack and storage](docs/adr/0001-stack-and-storage.md), [SubQ streaming and run records](docs/adr/0002-subq-streaming-and-run-records.md), [output layout, exit codes and capture egress](docs/adr/0003-output-layout-exit-codes-egress.md), the [multi-language index](docs/adr/0004-multi-language-index.md) and [npm distribution and credentials](docs/adr/0005-distribution-and-credentials.md).
 
 ## License
 
