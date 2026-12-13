@@ -20,6 +20,11 @@ const ICONS = {
   moon: 'M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z',
   search: 'M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM14 14l-3.4-3.4',
 } as const;
+/** doc-kun's mark (same file as Studio's favicon), inlined because the site is a single offline file. */
+const FAVICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0A0A0B"/><g transform="translate(38.4 33.4) scale(0.7)"><path fill="#F5F5F4" d="M24 36H232V76H24Z M24 102H184V142H24Z M24 168H104V208H24Z"/><path fill="#3DDC84" d="M104 174H170V202H104Z"/><path fill="#3DDC84" d="M164 188A32 32 0 1 0 228 188A32 32 0 1 0 164 188Z"/></g></svg>';
+const FAVICON_HREF = 'data:image/svg+xml,' + encodeURIComponent(FAVICON_SVG);
+
 const icon = (name: keyof typeof ICONS, cls = '') =>
   `<svg class="icon${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${ICONS[name]}"/></svg>`;
 
@@ -223,12 +228,13 @@ export function html(v: View) {
     .join('');
   const brand = v.logo
     ? `<span class="brand">${image(v.logo, v.projectName)}${escape(v.projectName)}</span>`
-    : `<span class="brand"><svg viewBox="0 0 20 20" aria-hidden="true"><rect class="brand-tile" width="20" height="20" rx="5.5"/><path class="brand-lines" d="M5.5 6.5h9M5.5 10h9M5.5 13.5h5"/></svg>${escape(v.projectName)}</span>`;
+    : `<span class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><rect class="brand-tile" width="256" height="256" rx="70"/><g transform="translate(38.4 33.4) scale(0.7)"><path class="brand-lines" d="M24 36H232V76H24Z M24 102H184V142H24Z M24 168H104V208H24Z"/><path class="brand-evidence" d="M104 174H170V202H104Z M164 188A32 32 0 1 0 228 188A32 32 0 1 0 164 188Z"/></g></svg>${escape(v.projectName)}</span>`;
   const generated = escape(v.generatedAt.slice(0, 10));
 
   return `<!doctype html><html lang="${escape(v.locale)}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" ${v.logo ? `href="${escape(v.logo.split('/').map(encodeURIComponent).join('/'))}"` : `type="image/svg+xml" href="${FAVICON_HREF}"`}>
 <title>${title}</title><style>${styles}</style></head>
 <body class="docs-site">
 <header class="topbar"><div class="topbar-start"><button type="button" class="icon-btn nav-toggle" aria-label="${t('Open navigation', 'Buka navigasi')}" aria-expanded="false">${icon('menu')}</button>${brand}<span class="crumb"><h1>${title}</h1></span></div>

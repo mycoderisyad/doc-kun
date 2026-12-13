@@ -106,9 +106,12 @@ export function App() {
             <Icon name={sidebarOpen ? 'close' : 'menu'} />
           </button>
           <Link to="/" className="brand" onClick={closeSidebar}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <rect className="brand-tile" width="20" height="20" rx="5.5" />
-              <path className="brand-lines" d="M5.5 6.5h9M5.5 10h9M5.5 13.5h5" />
+            <svg viewBox="0 0 256 256" aria-hidden="true">
+              <rect className="brand-tile" width="256" height="256" rx="70" />
+              <g transform="translate(38.4 33.4) scale(0.7)">
+                <path className="brand-lines" d="M24 36H232V76H24Z M24 102H184V142H24Z M24 168H104V208H24Z" />
+                <path className="brand-evidence" d="M104 174H170V202H104Z M164 188A32 32 0 1 0 228 188A32 32 0 1 0 164 188Z" />
+              </g>
             </svg>
             doc-kun
           </Link>

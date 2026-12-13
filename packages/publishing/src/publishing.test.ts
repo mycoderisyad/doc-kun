@@ -126,6 +126,8 @@ it('opens offline over file, searches, navigates graph links and displays develo
   expect(html).toContain('class="sidebar"');
   expect(html).toContain('class="reading"');
   expect(html).toContain('Content-Security-Policy');
+  // Without a project logo the site carries doc-kun's mark as an inline favicon.
+  expect(html).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
   expect(html).not.toContain('</script><script>alert(1)');
   for (const status of ['observed', 'inferred', 'unverified']) expect(html).toContain('class="edge ' + status + '"');
   const browser = await chromium.launch();
@@ -142,6 +144,16 @@ it('opens offline over file, searches, navigates graph links and displays develo
         .locator('img')
         .evaluateAll((images) => images.every((img) => img instanceof HTMLImageElement && img.naturalWidth > 0)),
     ).toBe(true);
+    // The favicon decodes under the site's own CSP (img-src data:).
+    expect(
+      await page.evaluate(async () => {
+        const href = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '';
+        const img = new Image();
+        img.src = href;
+        await img.decode();
+        return img.naturalWidth;
+      }),
+    ).toBeGreaterThan(0);
     expect(await page.locator('option').count()).toBe(1);
     const node = page.locator('.nodes').getByRole('link', { name: 'Orders', exact: true });
     expect(await node.count()).toBe(1);

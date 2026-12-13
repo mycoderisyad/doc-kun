@@ -47,10 +47,13 @@
 .brand-tile {
   fill: var(--ink);
 }
+/* doc-kun mark: three statement lines, the last linked to its evidence (green). */
 .brand-lines {
-  stroke: var(--bg);
-  stroke-width: 1.75;
-  stroke-linecap: round;
+  fill: var(--bg);
+}
+.brand-evidence {
+  /* signal green on the dark tile, deep green on the light tile */
+  fill: light-dark(#3ddc84, #17934f);
 }
 .crumb {
   display: flex;
