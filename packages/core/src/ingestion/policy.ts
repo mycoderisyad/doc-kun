@@ -1,5 +1,5 @@
 /**
- * Scan exclusion and secret policies (spec 04 / 11). Pure functions, no IO.
+ * Scan exclusion and secret policies. Pure functions, no IO.
  */
 
 export interface ExclusionDecision {

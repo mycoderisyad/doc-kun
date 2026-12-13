@@ -1,12 +1,12 @@
 # ADR 0002 — SubQ adapter streams responses; incomplete streams fail
 
-Status: accepted (M2), 2026-12-13
+Status: accepted, 2026-12-13
 
 ## Context
 
-Spec 05 describes a non-streaming structured call. The first live fixture analysis
-(`benchmarks/results/live-analysis-fixture-2026-12-12T17-52-03-058Z.json` was the retry) failed
-after ~311 s with a connection closed by the network while the model was still reasoning
+The adapter was first written as a non-streaming structured call. The first live analysis of the
+inventory fixture failed after ~311 s with a connection closed by the network while the model was
+still reasoning
 (`reasoning_effort: high`, reasoning shares `max_tokens`). Long non-streamed requests keep a
 silent socket open for minutes, so intermediaries can drop them.
 

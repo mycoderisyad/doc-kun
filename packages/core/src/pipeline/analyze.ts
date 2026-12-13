@@ -38,7 +38,7 @@ export interface AnalyzeOutcome {
 }
 
 /**
- * Global Savant pass over the whole sanitized corpus (spec 05 step 2). The model proposes
+ * Global Savant pass over the whole sanitized corpus. The model proposes
  * candidates; the deterministic verifier decides what is stored and how it is labeled.
  */
 export async function analyzeWithModel(ws: Workspace, snapshotId: string, opts: AnalyzeOptions): Promise<AnalyzeOutcome> {
@@ -47,7 +47,7 @@ export async function analyzeWithModel(ws: Workspace, snapshotId: string, opts: 
   if (!snapshot) throw new DocKunError('not_found', `Unknown snapshot ${snapshotId}`);
   if (!opts.provider.fixture && !opts.remoteConsent) {
     throw new DocKunError('approval_required', 'Sending repository content to SubQ requires explicit consent', {
-      hint: 'Review `doc-kun scan --dry-run` output, then re-run with --approve-remote.',
+      hint: 'Review `doc-kun scan --dry-run` output, then re-run with --consent-remote.',
     });
   }
   const now = opts.now ?? new Date().toISOString();

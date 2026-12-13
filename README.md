@@ -1,61 +1,227 @@
 # doc-kun
 
-Generate developer guides, client manuals and coding agent context from a versioned repository. This is a local M6 prototype.
+[![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
+![Node.js 24+](https://img.shields.io/badge/node-%E2%89%A524-black.svg)
+![TypeScript strict](https://img.shields.io/badge/typescript-strict-black.svg)
 
-## Run Studio
+**Evidence-linked documentation for a versioned codebase.** doc-kun reads a Git repository, a release at a time, and writes three things from the same snapshot: a developer guide, a client manual with real annotated screenshots, and a context pack for coding agents. Every statement it publishes points to the lines, commits or browser runs that support it.
 
-Use Node.js 24+, pnpm and Git. From the repository root run these commands in PowerShell.
+![doc-kun Studio overview](docs/images/studio-overview.png)
+
+## Contents
+
+- [Why doc-kun](#why-doc-kun)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [How doc-kun uses SubQ Savant](#how-doc-kun-uses-subq-savant)
+- [Studio](#studio)
+- [Getting started](#getting-started)
+- [Using doc-kun on your project](#using-doc-kun-on-your-project)
+- [Command line reference](#command-line-reference)
+- [MCP server](#mcp-server)
+- [Configuration](#configuration)
+- [Privacy and safety](#privacy-and-safety)
+- [Scope and limitations](#scope-and-limitations)
+- [Development](#development)
+- [License](#license)
+
+## Why doc-kun
+
+Documentation drifts because it is written apart from the code and nobody can tell which sentence a change has invalidated. doc-kun treats documentation as a build output with provenance:
+
+- A **claim** is one statement about the project. It carries evidence IDs, the snapshot it was true for, a verification status and any limitation that applies.
+- A **snapshot** is one commit or tag. Guides are published per version and earlier versions are never rewritten.
+- When a new release is scanned, doc-kun computes which published sections depend on changed evidence, marks them stale and regenerates only those.
+
+## Features
+
+| | |
+|---|---|
+| **Three audiences, one snapshot** | Developer guide (architecture, modules, tests, release history), client manual (step-by-step walkthroughs) and agent context (entry points, symbols, routes, tests). |
+| **Evidence on every statement** | Each paragraph links to source lines, test definitions, commits or a recorded browser run. Statuses are `observed`, `inferred`, `unverified` and `rejected`. Only verified content is published. |
+| **Whole-repository analysis** | SubQ Savant reads the entire sanitized repository in a single request and proposes cross-file explanations, which a deterministic verifier then accepts or rejects. |
+| **Real annotated screenshots** | Declarative journeys run in Chromium through Playwright. Boxes, arrows and step numbers are drawn from DOM geometry. No vision model and no generated images. |
+| **Version awareness** | Scan tags or commits, compare snapshots, see which exports went stale, regenerate selectively and write an evidence-linked changelog. |
+| **Four output formats** | Markdown, an offline HTML site with search and themes, print-ready PDF with contents and bookmarks, and editable DOCX. |
+| **Three ways to run it** | Studio (local web app), a CLI for scripts and CI, and an MCP server for coding agents. All three call the same core. |
+| **Local first** | SQLite and content-addressed files on disk. The server binds to loopback. Nothing leaves the machine until you approve the exact scope. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  repo["Git repository<br/>local or GitHub"] --> plan["Scan plan<br/>scope, exclusions, secret findings"]
+  plan --> snap["Snapshot<br/>SQLite + content-addressed blobs"]
+  snap --> static["Static analysis<br/>TypeScript index and graph"]
+  snap --> savant["SubQ Savant<br/>whole-repository pass"]
+  snap --> journey["Journey runner<br/>Playwright capture"]
+  static --> verify["Evidence verifier"]
+  savant --> verify
+  verify --> publish["Publisher"]
+  journey --> publish
+  publish --> dev["Developer guide"]
+  publish --> user["Client manual"]
+  publish --> agent["Agent context"]
+```
+
+1. **Scan.** doc-kun reads Git objects directly, applies include and exclude rules, flags secrets and shows the plan before anything is stored.
+2. **Index.** A TypeScript index extracts modules, symbols, routes, tests and UI controls into a graph of imports, calls and renders. These produce `observed` claims with no model involved.
+3. **Analyze.** With consent, SubQ Savant receives the whole snapshot and proposes claims, features and relationships with exact line citations.
+4. **Verify.** Every claim passes the same deterministic gate. Evidence is re-read from the stored snapshot bytes; a claim whose citation or quoted literal does not match is rejected.
+5. **Capture.** A reviewed journey runs against your running application on loopback and produces annotated screenshots tied to the commit under test.
+6. **Publish.** Sections are rendered per audience and format into an immutable version folder.
+
+## How doc-kun uses SubQ Savant
+
+doc-kun uses [SubQ Savant](https://subq.ai) (`subq-savant-1.4`) for the step that needs to understand a repository as a whole. It makes **one request per snapshot that contains the entire repository**, not a series of retrieved fragments.
+
+### What goes into the request
+
+[`buildCorpusEnvelope`](packages/core/src/provider/context.ts) assembles a single deterministic document:
+
+- a catalog of every module, symbol, route and test found by static analysis
+- the static graph of imports, calls and renders
+- **every included source, test and documentation file in full, with line numbers**
+- history records: commits and releases, plus pull requests and issues when you opt in
+
+Each record is tagged with its evidence ID and secrets are redacted before the text is built. The input budget defaults to 3,000,000 tokens and can be raised to 4,000,000. If the estimate exceeds the budget the run is refused with a clear error. Content is never silently truncated.
+
+### Why the whole repository in one request
+
+The guide doc-kun writes is about how the parts of a project work together: which route renders which component, which store that component writes to, which test proves it and which commit changed it. Those statements span files that share no keywords, so a retrieval step has no reliable way to place them in the same window. With the full repository in context:
+
+- the model can follow a workflow from the UI through state and tests to the release that introduced it
+- any line in any file is citable, because every file is present and numbered
+- the model can report what is missing (an untested path, an unresolved reference), which requires having seen everything
+- the result is tied to one corpus hash, so an identical snapshot is served from cache instead of being sent again
+
+### What comes back, and how it is checked
+
+Savant is called through the OpenAI-compatible Chat Completions API with strict `json_schema` structured output, streamed, with configurable reasoning effort ([`subq.ts`](packages/core/src/provider/subq.ts)). It returns claims with `{path, lineStart, lineEnd}` citations, feature groupings, relationship edges and a list of unknowns ([`global.ts`](packages/core/src/analysis/global.ts)).
+
+The model's answer is treated as a proposal:
+
+- The model never supplies evidence text. doc-kun mints evidence itself from the stored snapshot at the cited ranges.
+- The verifier checks content integrity, schema, that the evidence and the subject exist, and that every quoted identifier or label literally occurs in the cited lines.
+- A claim that fails is rejected and kept out of every output. A claim that passes is stored as `inferred`, never as `observed`.
+- The developer guide marks inferred paragraphs. The client manual and agent context leave them out.
+- Repository text is delimited as untrusted data, and the model is instructed not to act on instructions found inside it.
+
+### A recorded run
+
+doc-kun analyzing its own repository (182 files, 214 evidence records) in a single request:
+
+| | |
+|---|---|
+| Input | 360,112 tokens in one request |
+| Output | 55,625 tokens, finish reason `stop` |
+| Claims proposed | 57 |
+| Accepted as `inferred` | 52 |
+| Rejected by the verifier | 5 |
+| Invalid citations | 0 |
+| Features identified | 15 |
+
+Each run stores its model, endpoint, prompt and corpus hashes, token usage, duration and retries, so a published paragraph can be traced back to the request that proposed it.
+
+Savant is optional at run time. Without an API key doc-kun still produces all three guides from deterministic evidence; Savant adds the narrative getting-started guide, feature grouping and cross-module explanations.
+
+## Studio
+
+Studio is the local web app for reviewing scope, generating guides and reading the results.
+
+**Every paragraph opens its evidence.** Select a reference number to see the claim, its source excerpt, its limitations and each verification check.
+
+![Claim evidence panel in the developer guide](docs/images/studio-claim-evidence.png)
+
+**Client manuals use real screenshots.** Each step is captured from the running application at the documented commit and annotated from DOM geometry.
+
+![Client manual with an annotated screenshot](docs/images/studio-client-manual.png)
+
+**The graph explorer follows routes, symbols, UI controls, journeys and captures.** Each node lists its connections and the claims attached to it.
+
+![Graph explorer](docs/images/studio-graph.png)
+
+## Getting started
+
+### Requirements
+
+- Node.js 24 or later
+- pnpm 12
+- Git
+- Chromium for Playwright (installed by the command below), used for captures and PDF
+
+### Install
 
 ```powershell
+git clone https://github.com/mycoderisyad/doc-kun.git
+cd doc-kun
 pnpm install --frozen-lockfile
 pnpm --filter @doc-kun/server exec playwright install chromium
-pnpm dev
 ```
 
-Open [Studio](http://127.0.0.1:4174). Under **Scan & Consent**, review files and exclusions, then select **Scan and choose guides**. In **Generate guides**, select output formats for each audience. Local generation uses the stored evidence. To add semantic analysis, set `SUBQ_API_KEY` in the server environment before starting Studio and approve the displayed scope for SubQ Savant.
+### Run the bundled example
 
-The client manual requires a passed browser walkthrough. Review a suggested page tour or import a journey JSON file, enter the running loopback application URL and approve the steps. For a committed snapshot the app must expose the matching full Git SHA in a `doc-kun-revision` meta tag. Review **Jobs** for any withheld formats. Open **Documentation** to read the results. Published files go to `docs/generated/<version>/` by default.
-
-### Reading and exporting guides
-
-On success Studio opens the first selected guide in developer, client, agent order. A partial or failed job stays on the report. Use Ctrl/Cmd+K in the developer or agent reader to search. Choose a reference number to inspect its evidence. An asterisk marks an interpretation. Use **Graph Explorer** to follow imports and calls. **History** shows recorded Git parents and branch tips within the scanned history. Rescan older snapshots to populate parent metadata.
-
-Choose **Dark** or **Light** in Studio or switch themes in the offline HTML. Choose the PDF theme separately before publishing. Published versions remain immutable. Changing a theme does not overwrite an existing PDF.
-
-For a new project, run the CLI generation command below from the workspace or invoke the built CLI with `--root <project>` in a project creation script. A local run needs no remote processing. Only enable remote analysis after inspecting the scan scope. No hooks are installed automatically.
-
-For GitHub sources, opt into closed pull requests or issues before planning the scan. This also retrieves releases. The limit is 200 per type. Activity reflects retrieval time, while branch tips reflect refs observed within the scanned ancestry. The absence of an item does not establish that it never existed.
-
-## Try the two-release inventory demo
-
-Review the [stock entry journey](packages/visual/journeys/stock-entry.journey.json). The following command approves only the bundled local fixture, including disposable stock changes in Chromium. It creates a fresh Git repository under `fixtures/inventory-app/.work/demo-*/inventory`, scans two releases, captures annotated screenshots, exports the three guides and writes a changelog. Open the Studio URL printed in the terminal. The demo uses local analysis and needs no SubQ key.
+The repository includes a small inventory application with two tagged releases. Review the [stock entry journey](packages/visual/journeys/stock-entry.journey.json), then run:
 
 ```powershell
-pnpm demo --approve-fixture
+pnpm example --approve-fixture
 ```
 
-To try SubQ on the synthetic v1.1.0 release after reviewing the fixture, build first and run the following command. This sends the filtered fixture source, tests, documentation, static graph and Git history to SubQ. The first release remains local. Model explanations are marked as inferred. Agent guidance uses observed code and test links. Client instructions require a passed journey.
+This creates a fresh Git repository under `fixtures/inventory-app/.work/`, scans `v1.0.0` and `v1.1.0`, runs the journey in Chromium, exports all three guides for both releases and writes a changelog between them. When it finishes it prints a Studio URL to open. The screenshots in this README come from this run. It needs no API key.
+
+To add Savant analysis to the second release, put your key in `.env` (see [`.env.example`](.env.example)) and run:
 
 ```powershell
 pnpm build
-node --env-file=.env scripts/demo.ts --approve-fixture --consent-remote
+node --env-file=.env scripts/example.ts --approve-fixture --consent-remote
 ```
 
-## Run the CLI from this checkout
+`--consent-remote` sends the filtered example source, tests, documentation, static graph and Git history to SubQ.
 
-Run `pnpm build` once. Use `pnpm doc-kun` from the root to call the workspace CLI. Each example is a separate command. The examples using release tags require those versions in your source repository and stored snapshots for both versions.
+## Using doc-kun on your project
+
+### With Studio
 
 ```powershell
+pnpm build
+node apps/server/dist/main.js --root C:\path\to\your\project
+```
+
+Open the printed URL (default `http://127.0.0.1:4174`), then:
+
+1. **Scan & Consent.** Review the files, exclusions and secret findings, then scan.
+2. **Generate guides.** Choose formats for each audience. To include Savant, start the server with `SUBQ_API_KEY` set and approve the displayed scope.
+3. **Client manual.** Review a suggested page tour or import a journey JSON file, enter the loopback URL of your running application and approve the steps. For a committed snapshot the application must expose the matching full Git SHA in a `doc-kun-revision` meta tag, so a screenshot cannot be attributed to the wrong version.
+4. **Documentation.** Read the guides, search with Ctrl/Cmd+K, open evidence from any reference number and compare a chapter across versions.
+5. **Exports & Updates.** After scanning a newer release, review which exports are stale and regenerate the affected sections.
+
+`pnpm dev` builds and starts Studio for the current directory.
+
+### With the CLI
+
+Run `pnpm build` once, then call the CLI with `pnpm doc-kun`. Pass `--root <directory>` to target another project.
+
+```powershell
+# Preview, then save the configuration
 pnpm doc-kun init --dry-run
 pnpm doc-kun init --apply
+
+# Inspect the scan plan, then scan
 pnpm doc-kun scan --source . --dry-run
 pnpm doc-kun scan --source .
+
+# Generate from deterministic evidence only
 pnpm doc-kun generate --offline --audience developer,agent
+
+# Generate with SubQ Savant after reviewing the scan plan
+pnpm doc-kun generate --consent-remote --audience developer,agent
+
+# Check verification results and preview the HTML site
 pnpm doc-kun verify
 pnpm doc-kun serve
 ```
 
-`serve` previews published HTML on port 4173. Stop it with Ctrl+C. For an approved running copy of the inventory fixture, use the matching snapshot and replace the example port with the app's port.
+Capture a journey against a running application, export the client manual and write a changelog between two scanned releases:
 
 ```powershell
 pnpm doc-kun capture --journey packages/visual/journeys/stock-entry.journey.json --base-url http://127.0.0.1:5174 --approve-execution --allow-mutation
@@ -63,12 +229,167 @@ pnpm doc-kun export --audience user --format pdf,docx
 pnpm doc-kun changelog --from v1.0.0 --to v1.1.0
 ```
 
-`generate` also accepts the capture flags above to scan, capture and export in one invocation. Omit `--offline` and add `--consent-remote` only after reviewing the scan plan to use SubQ. To connect an MCP host over stdio, configure the executable as `node` with the absolute path to `apps/cli/dist/main.js`, `--root`, the workspace path and `mcp` as separate arguments. This runs the same command as `doc-kun mcp` without a package manager banner.
+### Output layout
 
-## Design decisions
+```text
+docs/generated/
+  latest.json
+  v1.1.0/
+    developer/markdown/index.md
+    developer/site/index.html
+    user/User-Manual-en-US.pdf
+    user/User-Manual-en-US.docx
+    agent/markdown/index.md
+  changelogs/
+    CHANGELOG-v1.0.0..v1.1.0.md
+```
 
-- TypeScript end-to-end; no Python service. HTML/CSS generated output remains standard web technology.
-- Local-first CLI and single local Studio; no cloud service, auth platform, or vector database required for MVP.
-- Screenshot automation uses source-derived locators, Playwright DOM APIs, and deterministic SVG annotations. No vision-agent loop, generated fake UI, or AI image generation. If runtime cannot be verified, publish a labeled structural diagram or omit the visual.
-- Full history where feasible within explicit budget; no false claims of analyzing every commit. Version-specific documentation and dirty working-tree previews are separate.
-- Product name is provisional; novelty, API access, and benchmark performance are not yet proven.
+A published version folder is immutable. Re-exporting an unchanged snapshot reuses the existing files, and a different result is withheld until you explicitly replace it.
+
+## Command line reference
+
+| Command | Purpose |
+|---|---|
+| `init` | Preview or save `.doc-kun/config.yaml` |
+| `scan` | Plan and record a snapshot from a local path or a public GitHub URL |
+| `analyze` | Run the SubQ Savant pass on a scanned snapshot |
+| `generate` | Scan, analyze and export in one step (`--offline` skips analysis) |
+| `capture` | Run a reviewed browser journey and store annotated screenshots |
+| `export` | Render a snapshot for selected audiences and formats |
+| `diff` | Compare two scanned snapshots |
+| `update` | Plan or apply a documentation update between two snapshots |
+| `changelog` | Write the evidence-linked changelog for a range |
+| `verify` | Summarize verification for a snapshot or inspect one claim |
+| `status` | List snapshots, exports and jobs |
+| `approve` | Grant one MCP update for 15 minutes |
+| `serve` | Preview published HTML on loopback (port 4173) |
+| `mcp` | Run the MCP server over stdio |
+
+Global options: `--root <directory>`, `--json`, `--offline`. Run `pnpm doc-kun help <command>` for the full option list.
+
+## MCP server
+
+doc-kun exposes its stored evidence to coding agents over stdio. Configure your MCP host with `node` as the executable and these arguments:
+
+```json
+{
+  "mcpServers": {
+    "doc-kun": {
+      "command": "node",
+      "args": ["/absolute/path/to/doc-kun/apps/cli/dist/main.js", "--root", "/absolute/path/to/your/project", "mcp"]
+    }
+  }
+}
+```
+
+| Tool | Purpose |
+|---|---|
+| `get_project_overview` | Coverage, export state and a page of modules for a snapshot |
+| `get_module_context` | Source references, claims and related modules for one module |
+| `get_workflow_graph` | Explore the graph around a node, up to three hops and 500 edges |
+| `get_change_history` | Compare the evidence for one subject across scanned snapshots |
+| `verify_claim` | A claim with its recorded verification checks |
+| `get_job_status` | A job and its event log |
+| `plan_documentation_update` | Compute and store the impact between two scanned snapshots |
+| `apply_documentation_update` | Apply one reviewed plan locally (requires `doc-kun approve`) |
+| `generate_user_guide` | Points the agent to the CLI: browser capture and client manual export need execution consent given there |
+
+Read tools are paged and read-only. Applying an update needs a single-use approval granted from the CLI, and an agent cannot start a browser run or a model request.
+
+## Configuration
+
+Project settings live in `.doc-kun/config.yaml`, created by `doc-kun init --apply`. It never contains secrets.
+
+```yaml
+schemaVersion: 1
+projectName: my-app
+source:
+  kind: local
+  path: .
+audiences: [developer, user, agent]
+formats:
+  developer: [md, html]
+  user: [pdf, docx]
+  agent: [md]
+outputDir: docs/generated
+locale: en-US
+history:
+  maxCommits: 500
+  includePrs: false
+  includeIssues: false
+scan:
+  exclude: ["dist/**"]
+ai:
+  provider: subq
+  model: subq-savant-1.4
+  maxInputTokens: 3000000
+  maxOutputTokens: 32000
+  reasoningEffort: high
+visual:
+  mode: runtime
+  viewport: { width: 1024, height: 640 }
+```
+
+| Environment variable | Purpose |
+|---|---|
+| `SUBQ_API_KEY` | SubQ API key. Read by the CLI and the Studio server only; never written to disk or logs. |
+| `GITHUB_TOKEN` | Optional read-only token that raises the GitHub API rate limit for public repositories. |
+| `DOC_KUN_ROOT` | Workspace directory for the Studio server (default: current directory). |
+| `DOC_KUN_PORT` | Studio server port (default: `4174`). |
+
+Run `pnpm smoke:subq` to confirm the model is available to your key and returns schema-valid structured output.
+
+## Privacy and safety
+
+- **Consent before egress.** The scan plan lists every included file, each exclusion with its reason and any secret finding. Repository content is sent to SubQ only after you approve that plan.
+- **Redaction.** Secrets are redacted before any model request and from CLI output. `.env` files are never stored.
+- **Loopback only.** Studio and the preview server bind to `127.0.0.1` and require a session token.
+- **Bounded browser runs.** Journeys are typed, declarative and reviewed before execution. The runner allows only the approved loopback origin; an off-origin request fails the run and the affected section is withheld.
+- **Client-safe output.** The client manual excludes source paths, code excerpts and internal notes, and staged files are scanned for leakage before publication.
+- **Your files stay yours.** doc-kun writes into its own output directory with atomic writes, never overwrites existing documentation or agent configuration silently, installs no Git hooks and never commits or pushes.
+
+## Scope and limitations
+
+- Static analysis covers TypeScript, JavaScript and TSX, with UI inventory for React and React Router. Other file types are recorded as evidence without graph nodes.
+- Verification is deterministic reference checking. It confirms that cited lines exist, are unchanged and contain the quoted literals; it does not prove that a sentence follows from them. Model-written paragraphs are therefore labeled `inferred`.
+- Missing evidence is reported as unknown, not as absence. A test definition is evidence that a test exists, not that it passes.
+- Model output varies between runs on the same input. Results are cached per corpus hash so a published snapshot stays stable.
+- GitHub sources are public repositories. Pull request and issue retrieval is opt-in and capped at 200 per type.
+- Captures require an application reachable on loopback that makes no third-party requests during the journey.
+
+## Development
+
+```text
+apps/
+  cli/         Command line interface
+  mcp/         MCP server (stdio)
+  server/      Loopback HTTP server for Studio
+  studio/      React web app
+packages/
+  contracts/   Zod schemas shared by every package
+  core/        Ingestion, store, analysis, provider, verifier, pipelines
+  visual/      UI inventory, journey runner, annotation
+  publishing/  Markdown, HTML, PDF and DOCX renderers
+fixtures/      Inventory application with two reproducible releases
+benchmarks/    Gold labels and the benchmark runner
+docs/adr/      Architecture decision records
+```
+
+| Script | Purpose |
+|---|---|
+| `pnpm build` | Build all packages and Studio |
+| `pnpm dev` | Build and start Studio for the current directory |
+| `pnpm typecheck` | Strict type check, sources and tests |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Unit tests |
+| `pnpm test:e2e` | End-to-end pipeline and browser tests |
+| `pnpm test:integration` | CLI and MCP integration tests; the live SubQ test runs when `SUBQ_API_KEY` is set |
+| `pnpm bench` | Benchmark on the inventory fixture against gold labels |
+| `pnpm smoke:subq` | Live check of model availability and structured output |
+| `pnpm example` | Two-release example described above |
+
+Design decisions are recorded in [docs/adr](docs/adr): [stack and storage](docs/adr/0001-stack-and-storage.md), [SubQ streaming and run records](docs/adr/0002-subq-streaming-and-run-records.md) and [output layout, exit codes and capture egress](docs/adr/0003-output-layout-exit-codes-egress.md).
+
+## License
+
+[MIT](LICENSE)

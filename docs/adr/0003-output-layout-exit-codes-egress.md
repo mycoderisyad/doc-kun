@@ -1,11 +1,11 @@
 # ADR 0003 — Output layout, changelog location, exit codes and capture egress policy
 
-Status: accepted (M4–M6), 2026-12-13
+Status: accepted, 2026-12-13
 
 ## Output layout and version labels
 
 - Exports are written to `<outputDir>/<versionLabel>/<audience>/<format>/…`; previous version
-  folders are never rewritten (old versions are retained, spec 08/M5). `<outputDir>/latest.json`
+  folders are never rewritten (old versions are retained). `<outputDir>/latest.json`
   points to the newest label.
 - Re-exporting a snapshot whose artifact is already published re-renders it into a scratch folder
   with the original timestamp: identical bytes → the published record is reused; different bytes →

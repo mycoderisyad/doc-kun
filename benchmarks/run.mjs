@@ -190,7 +190,7 @@ try {
       'Single run on a small synthetic fixture; variance unknown.',
       'Gold labels written by the implementer after earlier model runs were seen (not blind).',
       'Fact recall uses token matching, not semantic review.',
-      'Full-context vs retrieval comparison (spec 11 A/B/C) not run here; see model section and IMPLEMENTATION_STATUS.md.',
+      'Full-context vs retrieval comparison not run here; see the model section.',
     ],
   };
   const outDir = join(root, 'benchmarks', 'results');

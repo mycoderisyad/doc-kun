@@ -4,13 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Local-first, evidence-bound, version-aware documentation engine.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mycoderisyad/doc-kun.git"
+  },
+  "homepage": "https://github.com/mycoderisyad/doc-kun#readme",
   "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
     "doc-kun": "node apps/cli/dist/main.js",
-    "demo": "pnpm build && node scripts/demo.ts",
+    "example": "pnpm build && node scripts/example.ts",
     "dev": "pnpm build && node apps/server/dist/main.js",
     "build:ts": "tsc -b tsconfig.json",
     "build": "pnpm build:ts && pnpm --filter @doc-kun/studio build",

@@ -10,16 +10,16 @@ import {
 
 // Explicit opt-in to the bundled, disposable inventory fixture only.
 if (!process.argv.includes('--approve-fixture')) {
-  console.log('Review packages/visual/journeys/stock-entry.journey.json, then run pnpm demo --approve-fixture.');
-  console.log('Creates a local demo repository, submits stock entries in Chromium and writes guides for two releases.');
+  console.log('Review packages/visual/journeys/stock-entry.journey.json, then run pnpm example --approve-fixture.');
+  console.log('Creates a local example repository, submits stock entries in Chromium and writes guides for two releases.');
   process.exit(0);
 }
 const root = resolve(import.meta.dirname, '..');
 const parent = join(root, 'fixtures/inventory-app/.work');
 mkdirSync(parent, { recursive: true });
-const dir = mkdtempSync(join(parent, 'demo-'));
+const dir = mkdtempSync(join(parent, 'example-'));
 const fixture = setupInventoryFixture({ dir: join(dir, 'inventory') });
-const workspace = openWorkspace(fixture.repoPath, { projectName: 'Inventory · Demo fixture' });
+const workspace = openWorkspace(fixture.repoPath, { projectName: 'Inventory' });
 saveConfig(workspace.root, workspace.config, { overwrite: false });
 const journey: unknown = JSON.parse(readFileSync(join(root, 'packages/visual/journeys/stock-entry.journey.json'), 'utf8'));
 let previous: string | undefined;

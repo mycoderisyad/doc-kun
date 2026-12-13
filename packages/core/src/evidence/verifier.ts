@@ -83,7 +83,7 @@ function tagOpening(literal: string): string | null {
 }
 
 /**
- * Deterministic publication gate (spec 06). Model self-reported confidence is never an input.
+ * Deterministic publication gate. Model self-reported confidence is never an input.
  * Status rules:
  *  - any failed integrity/grounding check -> rejected
  *  - deterministic extractor claims with all checks passing -> observed

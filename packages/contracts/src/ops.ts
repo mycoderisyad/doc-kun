@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Audience, Format, SnapshotId } from './domain.js';
 import { IsoTimestamp, RepoPath, Sha256Hex, Uuid, idSchema } from './primitives.js';
 
-/** CLI exit codes (spec 09). */
+/** CLI exit codes. */
 export const ExitCode = {
   ok: 0,
   invalidInput: 2,
