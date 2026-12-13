@@ -1,6 +1,6 @@
 {
   "name": "doc-kun",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Evidence-linked developer guides, client manuals with real screenshots and agent context, written by doc-kun with SubQ Savant. Includes the doc-kun MCP server.",
   "author": { "name": "mycoderisyad", "url": "https://github.com/mycoderisyad" },
   "homepage": "https://github.com/mycoderisyad/doc-kun#readme",

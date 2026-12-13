@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -45,7 +46,8 @@ function reply(read: () => Result): CallToolResult {
 }
 
 export async function serveMcp(ws: Workspace, signal: AbortSignal) {
-  const server = new McpServer({ name: 'doc-kun', version: '0.1.0' });
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')));
+  const server = new McpServer({ name: 'doc-kun', version });
   const configHash = canonicalHash(loadConfig(ws.root));
   const pending = new Set<Promise<unknown>>();
   const read = { readOnlyHint: true, openWorldHint: false };
