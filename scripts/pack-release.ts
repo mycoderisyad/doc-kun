@@ -25,7 +25,7 @@ const BUNDLED: Array<{ dir: string; extra?: string[] }> = [
   { dir: 'packages/visual' },
   { dir: 'apps/mcp' },
   { dir: 'apps/server' },
-  { dir: 'apps/cli' },
+  { dir: 'apps/cli', extra: ['skills'] },
   { dir: 'apps/studio' },
 ];
 

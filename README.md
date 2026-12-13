@@ -212,18 +212,97 @@ The command runs the doc-kun CLI. The writing is done by SubQ Savant with your k
 
 ### Use it from another agent
 
-Any MCP host can start the server with `npx`:
+Other coding agents use doc-kun through two standard pieces: an **Agent Skill** that teaches the agent the workflow (plan, ask for consent, generate, report), and the **MCP server** that lets it read the stored evidence. In every case the writing is done by SubQ with your key from `doc-kun auth login`.
+
+#### Add the skill
+
+The skill follows the [Agent Skills](https://agentskills.io/specification) format. Preview, then write it into your project:
+
+```bash
+doc-kun skill install --agent all
+doc-kun skill install --agent all --apply
+```
+
+| `--agent` | Folder | Read by |
+|---|---|---|
+| `agents` (default) | `.agents/skills/doc-kun/` | Codex, Gemini CLI, OpenCode, Zed, Cursor, Devin (Windsurf) |
+| `copilot` | `.github/skills/doc-kun/` | GitHub Copilot in VS Code |
+| `cline` | `.cline/skills/doc-kun/` | Cline |
+| `claude` | `.claude/skills/doc-kun/` | Claude Code without the plugin |
+
+Add `--global` to install it for your user instead (`~/.agents/skills/`, `~/.copilot/skills/`, `~/.cline/skills/`, `~/.claude/skills/`). An existing skill that differs is left alone unless you pass `--force`. Then ask your agent, for example `/doc-kun developer guide`, or just "document this project with doc-kun".
+
+#### Connect the MCP server
+
+Replace `/path/to/project` with the absolute path of your project. Agents that do not document their working directory need the absolute path; Cursor and OpenCode resolve the project themselves.
+
+**Cursor** — `.cursor/mcp.json` in the project (or `~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "doc-kun": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "doc-kun", "--root", "${workspaceFolder}", "mcp"]
+    }
+  }
+}
+```
+
+**VS Code with GitHub Copilot**:
+
+```bash
+code --add-mcp '{"name":"doc-kun","type":"stdio","command":"npx","args":["-y","doc-kun","--root","${workspaceFolder}","mcp"]}'
+```
+
+**Codex**:
+
+```bash
+codex mcp add doc-kun -- npx -y doc-kun --root /path/to/project mcp
+```
+
+The first `npx` download can take longer than Codex's default 10-second start-up limit; if the server times out, raise `startup_timeout_sec` for `[mcp_servers.doc-kun]` in `~/.codex/config.toml`.
+
+**Gemini CLI**:
+
+```bash
+gemini mcp add -s user doc-kun npx -- -y doc-kun --root /path/to/project mcp
+```
+
+**OpenCode**:
+
+```bash
+opencode mcp add doc-kun -- npx -y doc-kun --root . mcp
+```
+
+**Zed** — `settings.json`:
+
+```json
+{
+  "context_servers": {
+    "doc-kun": {
+      "command": "npx",
+      "args": ["-y", "doc-kun", "--root", "/path/to/project", "mcp"]
+    }
+  }
+}
+```
+
+**Devin Desktop (Windsurf)** — `.devin/mcp_config.json`, **Cline** — `cline_mcp_settings.json` (MCP Servers → Configure), **Claude Desktop** — `claude_desktop_config.json` (Settings → Developer → Edit Config):
 
 ```json
 {
   "mcpServers": {
     "doc-kun": {
       "command": "npx",
-      "args": ["-y", "doc-kun", "--root", "/absolute/path/to/your/project", "mcp"]
+      "args": ["-y", "doc-kun", "--root", "/path/to/project", "mcp"]
     }
   }
 }
 ```
+
+If an agent cannot start `npx` on Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "doc-kun", "--root", "C:\\path\\to\\project", "mcp"]`.
 
 ## Using doc-kun on your project
 
@@ -309,6 +388,7 @@ A published version folder is immutable. Re-exporting an unchanged snapshot reus
 | `serve` | Preview published HTML on loopback (port 4173) |
 | `studio` | Open Studio for the project on loopback (port 4174) |
 | `auth` | `login`, `status` or `logout` for the SubQ key in your user profile |
+| `skill` | `install` the doc-kun Agent Skill for Codex, Gemini CLI, Cursor, Copilot, Cline and other agents |
 | `mcp` | Run the MCP server over stdio |
 
 Global options: `--root <directory>`, `--json`, `--offline`. Run `doc-kun help <command>` for the full option list and `doc-kun --version` for the installed version.

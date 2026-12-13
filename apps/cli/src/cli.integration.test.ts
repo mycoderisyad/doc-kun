@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -133,4 +133,24 @@ it('stores the SubQ key in the user profile, shows only its last characters and 
   expect(run(0, 'auth', 'status')).toMatchObject({ configured: true, source: 'stored', key: '••••3456' });
   expect(run(0, 'auth', 'logout')).toMatchObject({ removed: true });
   run(2, 'auth', 'unknown');
+});
+
+it('previews the agent skill, writes it with --apply and never replaces a different skill without --force', () => {
+  const dest = join(root, 'skill-project');
+  mkdirSync(dest, { recursive: true });
+  const preview = z
+    .object({ dryRun: z.literal(true), skills: z.array(z.object({ agent: z.string(), file: z.string(), state: z.string() })) })
+    .parse(run(0, '--root', dest, 'skill', 'install', '--agent', 'all'));
+  expect(preview.skills.map((s) => s.agent)).toEqual(['agents', 'copilot', 'cline', 'claude']);
+  expect(existsSync(join(dest, '.agents', 'skills', 'doc-kun', 'SKILL.md'))).toBe(false);
+  run(0, '--root', dest, 'skill', 'install', '--apply');
+  const skill = readFileSync(join(dest, '.agents', 'skills', 'doc-kun', 'SKILL.md'), 'utf8');
+  expect(skill).toMatch(/^---\r?\nname: doc-kun\r?\ndescription: /);
+  mkdirSync(join(dest, '.cline', 'skills', 'doc-kun'), { recursive: true });
+  writeFileSync(join(dest, '.cline', 'skills', 'doc-kun', 'SKILL.md'), 'mine');
+  run(3, '--root', dest, 'skill', 'install', '--agent', 'cline', '--apply');
+  expect(readFileSync(join(dest, '.cline', 'skills', 'doc-kun', 'SKILL.md'), 'utf8')).toBe('mine');
+  run(0, '--root', dest, 'skill', 'install', '--agent', 'cline', '--apply', '--force');
+  expect(readFileSync(join(dest, '.cline', 'skills', 'doc-kun', 'SKILL.md'), 'utf8')).toBe(skill);
+  run(2, '--root', dest, 'skill', 'install', '--agent', 'nope');
 });

@@ -131,6 +131,29 @@ program
     console.log(JSON.stringify(await auth(action, o), null, o.json ? undefined : 2));
   });
 program
+  .command('skill')
+  .description('Install the doc-kun Agent Skill (SKILL.md) for coding agents')
+  .argument('<action>', 'install')
+  .option('--agent <list>', 'agents (default), copilot, cline, claude or all')
+  .option('--global', 'install for your user instead of this project')
+  .option('--apply', 'write the files (default is a preview)')
+  .option('--force', 'replace a different existing doc-kun skill')
+  .action(async function (action: string) {
+    if (action !== 'install') throw new DocKunError('invalid_input', 'Use `doc-kun skill install`.');
+    const o = z
+      .object({
+        root: z.string().default('.'),
+        json: z.boolean().optional(),
+        agent: z.string().transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean)).optional(),
+        global: z.boolean().optional(),
+        apply: z.boolean().optional(),
+        force: z.boolean().optional(),
+      })
+      .parse(this.optsWithGlobals());
+    const { installSkill } = await import('./skill.js');
+    console.log(JSON.stringify(installSkill(o), null, o.json ? undefined : 2));
+  });
+program
   .command('studio')
   .description('Open Studio for this project on loopback')
   .option('--port <number>', 'port (default 4174)')

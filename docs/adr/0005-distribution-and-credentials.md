@@ -25,6 +25,12 @@ with one command and to log in once, and coding agents need a single entry point
   writing is done by SubQ, not by the agent. `.mcp.json` starts `npx -y doc-kun --root
   ${CLAUDE_PROJECT_DIR} mcp`. The key is never handled by the agent: the user runs `auth login` in
   their own terminal.
+- **Other agents get one Agent Skill.** `apps/cli/skills/doc-kun/SKILL.md` follows the agentskills.io
+  format and ships in the package. `doc-kun skill install` previews, then (`--apply`) copies it to the
+  folders agents read: `.agents/skills` (Codex, Gemini CLI, OpenCode, Zed, Cursor, Devin),
+  `.github/skills` (Copilot), `.cline/skills` (Cline), `.claude/skills` (Claude Code without the
+  plugin), or the `--global` equivalents. A different existing skill is kept unless `--force`.
+  Agent folders and MCP formats were checked against each agent's documentation on 2026-12-13.
 
 ## Consequences
 
