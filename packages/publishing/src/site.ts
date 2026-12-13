@@ -79,7 +79,17 @@ article{padding:1.5rem 0;border-bottom:1px solid var(--rule);scroll-margin:1rem}
 article:target h2{border-inline-start:.3rem solid var(--accent);padding-left:.6rem}
 small,figcaption,footer,.refs{color:var(--muted);font-size:.9rem}
 .refs{display:block}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wash);padding:1rem}
+pre{white-space:pre;overflow-x:auto;overflow-wrap:normal;background:var(--wash);border:1px solid var(--rule);border-radius:8px;padding:1rem 1.15rem;margin:1rem 0 1.25rem;font:.875rem/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+.refs pre,.source pre{white-space:pre-wrap;overflow-wrap:anywhere}
+li code,td code{padding:.1em .3em;background:var(--wash);border-radius:4px}
+td code{white-space:nowrap;overflow-wrap:normal}
+article ul,article ol{max-width:72ch;line-height:1.8;padding-left:1.4rem;margin:.4rem 0 .8rem}
+article li{margin:.2rem 0}
+article h3{font-size:1.2rem;margin:1.8rem 0 .4rem}
+.table{overflow-x:auto;margin:1rem 0 1.25rem}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--rule);text-align:left;padding:.55rem .75rem;vertical-align:top}
+th{font-weight:650;border-bottom-width:2px}
 figure{margin:1.5rem 0}
 img{max-width:100%;height:auto}
 mark{background:#ffde88;color:#302000;padding:.15em .4em}

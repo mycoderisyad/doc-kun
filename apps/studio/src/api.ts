@@ -194,6 +194,8 @@ export const api = {
     return request<GraphResponse>(`/api/snapshots/${encodeURIComponent(snapshotId)}/graph${qs ? `?${qs}` : ''}`);
   },
   fetchVisuals: (snapshotId: string) => request<VisualsResponse>(`/api/snapshots/${encodeURIComponent(snapshotId)}/visuals`),
+  /** Same-origin GET, so a plain link downloads it; only published PDF and DOCX exports are served. */
+  exportDownloadUrl: (exportId: string) => '/api/exports/' + encodeURIComponent(exportId) + '/download',
   fetchExports: (snapshotId?: string) => {
     const qs = snapshotId ? `?snapshotId=${encodeURIComponent(snapshotId)}` : '';
     return request<{ exports: ExportRecord[] }>(`/api/exports${qs}`);

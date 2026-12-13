@@ -2,6 +2,7 @@ import { dataUri, type Images } from './assets.js';
 import { fontFaces } from './fonts.js';
 import { escape, hash } from './html.js';
 import type { Block, Diagram, Reference, View } from './model.js';
+import { proseHtml } from './prose.js';
 
 type Asset = Extract<Block, { kind: 'asset' }>;
 type Note = { limitations: string[]; refs: Reference[] };
@@ -113,6 +114,15 @@ sup{font:500 7pt/0 Geist,sans-serif;color:var(--muted);margin-left:.8pt;font-var
 .code figcaption{font:400 7.5pt/1.4 "Geist Mono",monospace;color:var(--muted);padding:1.8mm 3.5mm;background:var(--wash);border-bottom:1px solid var(--rule);break-after:avoid}
 .code pre{margin:0;padding:3.5mm;font-size:8pt;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
 .code .l{display:block}
+.cmd{margin:2.5mm 0 5mm;padding:3mm 3.5mm;border:1px solid var(--rule);border-radius:6pt;background:var(--wash);font-size:8.5pt;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
+article ul,article ol:not(.steps){margin:2mm 0 4mm;padding-left:5mm}
+article li{margin:1mm 0}
+.table{margin:4mm 0 5mm;border:1px solid var(--rule);border-radius:6pt;overflow:hidden}
+.table table{width:100%;border-collapse:collapse;font-size:8.5pt;line-height:1.45}
+.table th{text-align:left;font-weight:600;background:var(--wash);padding:1.8mm 3mm;border-bottom:1px solid var(--rule)}
+.table td{padding:1.8mm 3mm;border-bottom:1px solid var(--rule);vertical-align:top}
+.table tr{break-inside:avoid}
+.table tr:last-child td{border-bottom:0}
 
 .graph{font-size:8.5pt;line-height:1.45}
 .graph table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -258,14 +268,15 @@ export function printHtml(v: View, images: Images) {
       switch (b.kind) {
         case 'paragraph': {
           if (b.heading) body += '<h3>' + escape(b.heading) + '</h3>';
-          if (v.developer) body += '<p>' + prose(b.text) + mark(b, b.inferred) + '</p>';
+          if (v.developer) body += proseHtml(b.text, { tail: mark(b, b.inferred), codeClass: 'cmd' });
           else
             body +=
-              '<p>' + prose(b.text) + '</p>' + b.limitations.map((l) => '<p class="limit">' + escape(l) + '</p>').join('');
+              proseHtml(b.text, { codeClass: 'cmd' }) + b.limitations.map((l) => '<p class="limit">' + escape(l) + '</p>').join('');
           break;
         }
         case 'code': {
           const source = b.refs.map((r) => escape(r.text)).join(' · ');
+          if (b.heading) body += '<h3>' + escape(b.heading) + '</h3>';
           body += `<figure class="code">${source ? '<figcaption>' + source + '</figcaption>' : ''}<pre><code>${codeLines(b.text)}</code></pre></figure>`;
           break;
         }

@@ -10,6 +10,7 @@ import {
   type ScanOutcome,
   type Workspace,
 } from '@doc-kun/core';
+import { sha256 } from '@doc-kun/contracts';
 import { setupInventoryFixture, type FixtureRepo } from '../../../scripts/fixture-setup.ts';
 import { SESSION_HEADER } from './security.js';
 import { createServer, type ServerInstance } from './server.js';
@@ -68,6 +69,31 @@ describe('doc-kun local server API', () => {
       await declared.close();
       await plain.close();
     }
+  });
+
+  it('downloads a recorded PDF export and refuses folders, changed files and unknown ids', async () => {
+    const dir = join(ws.root, ws.config.outputDir, 'vtest', 'user');
+    mkdirSync(dir, { recursive: true });
+    const pdf = Buffer.from('%PDF-1.7 test manual');
+    writeFileSync(join(dir, 'User-Manual-en-US.pdf'), pdf);
+    const base = { snapshotId: v11.snapshot.id, audience: 'user' as const, sectionIds: [], createdAt: new Date().toISOString(), state: 'published' as const };
+    ws.store.putExport({ ...base, id: 'exp_downloadpdf01', format: 'pdf', artifactPath: 'vtest/user/User-Manual-en-US.pdf', artifactHash: sha256(pdf) });
+    ws.store.putExport({ ...base, id: 'exp_downloadmd001', format: 'md', artifactPath: 'vtest/user/markdown/index.md', artifactHash: sha256('x') });
+
+    const ok = await server.app.inject({ method: 'GET', url: '/api/exports/exp_downloadpdf01/download' });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.headers['content-type']).toContain('application/pdf');
+    expect(ok.headers['content-disposition']).toBe('attachment; filename="User-Manual-en-US.pdf"');
+    expect(ok.rawPayload.equals(pdf)).toBe(true);
+
+    const folder = await server.app.inject({ method: 'GET', url: '/api/exports/exp_downloadmd001/download' });
+    expect(folder.json()).toMatchObject({ code: 'unsupported' });
+    expect((await server.app.inject({ method: 'GET', url: '/api/exports/exp_unknown0000/download' })).statusCode).toBe(404);
+    expect((await server.app.inject({ method: 'GET', url: '/api/exports/..%2F..%2Fx/download' })).statusCode).toBe(400);
+
+    writeFileSync(join(dir, 'User-Manual-en-US.pdf'), Buffer.from('%PDF-1.7 edited'));
+    const changed = await server.app.inject({ method: 'GET', url: '/api/exports/exp_downloadpdf01/download' });
+    expect(changed.json()).toMatchObject({ code: 'conflict' });
   });
 
   it('returns real project overview, snapshots, coverage, and claim counts', async () => {

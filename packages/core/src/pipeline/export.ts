@@ -24,7 +24,7 @@ import {
 import { manualPreview, renderDocx, renderHtmlSite, renderMarkdown, renderPdf } from '@doc-kun/publishing';
 import { readPngInfo } from '@doc-kun/visual';
 import { sanitizeForExport } from './sanitize.js';
-import { buildSections } from './sections.js';
+import { buildSections, orderDeveloperSections } from './sections.js';
 import { atomicWrite, type Workspace } from './workspace.js';
 
 export interface ExportOptions {
@@ -80,13 +80,8 @@ export function buildRenderBundle(ws: Workspace, snapshotId: string, audience: A
   if (!snapshot) throw new DocKunError('not_found', `Unknown snapshot ${snapshotId}`);
   const coverage = store.getCoverage(snapshot.coverageId);
   if (!coverage) throw new DocKunError('not_found', `Missing coverage for ${snapshotId}`);
-  const sections: DocSection[] = store.listSections(snapshotId, audience).filter((s) => s.publicationState === 'verified' || s.publicationState === 'draft');
-
-  if (audience==='developer') {
-    const rank=(s:DocSection)=>s.stableKey.startsWith('dev:0') && !s.stableKey.startsWith('dev:03-') ? 0 :
-      s.stableKey.startsWith('dev:feature:') ? 1 : s.stableKey.startsWith('dev:module:') ? 3 : 2;
-    sections.sort((a,b)=>rank(a)-rank(b));
-  }
+  const listed: DocSection[] = store.listSections(snapshotId, audience).filter((s) => s.publicationState === 'verified' || s.publicationState === 'draft');
+  const sections = audience === 'developer' ? orderDeveloperSections(store, listed) : listed;
 
   const claimIds = new Set<string>();
   const evidenceIds = new Set<string>();

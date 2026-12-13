@@ -1,5 +1,6 @@
 import { sha256 } from '@doc-kun/contracts';
 import type { Block, Reference, View } from './model.js';
+import { proseMarkdown } from './prose.js';
 
 const md = (text: string) =>
   text
@@ -12,18 +13,12 @@ const path = (name: string) => name.split('/').map(encodeURIComponent).join('/')
 function sources(refs: Reference[]) {
   return refs.map((r) => (r.link ? `[${md(r.text)}](<${r.link}>)` : md(r.text))).join(' · ');
 }
-function inline(text: string) {
-  return text
-    .split(/(`[^`\n]+`)/g)
-    .map((part, i) => (i % 2 ? part : md(part)))
-    .join('');
-}
 function render(block: Block, prefix: string) {
   switch (block.kind) {
     case 'paragraph':
       return [
         block.heading && '### ' + md(block.heading),
-        (block.inferred ? '**Inferred** · ' : '') + inline(block.text),
+        proseMarkdown(block.text, { lead: block.inferred ? '**Inferred** · ' : '' }),
         ...block.limitations.map((t) => '> ' + md(t)),
         sources(block.refs),
       ]
@@ -31,7 +26,8 @@ function render(block: Block, prefix: string) {
         .join('\n\n');
     case 'code': {
       const fence = '\x60'.repeat(Math.max(3, ...Array.from(block.text.matchAll(/`+/g), (m) => m[0].length + 1)));
-      return [fence + block.language.replace(/[^\w+-]/g, ''), block.text, fence, '', sources(block.refs)].join('\n');
+      const code = [fence + block.language.replace(/[^\w+-]/g, ''), block.text, fence, '', sources(block.refs)].join('\n');
+      return block.heading ? '### ' + md(block.heading) + '\n\n' + code : code;
     }
     case 'steps':
       return block.items.map((item, i) => `${i + 1}. ${md(item)}`).join('\n');
@@ -76,7 +72,10 @@ export function markdown(v: View): MarkdownGuide {
       const note = [...block.limitations.map(md), sources(block.refs)].filter(Boolean).join(' · ');
       if (!note) return render(block, '../');
       if (!notes.has(note)) notes.set(note, notes.size + 1);
-      return render({ ...block, refs: [], limitations: [] }, '../') + ' [' + notes.get(note) + ']';
+      const text = render({ ...block, refs: [], limitations: [] }, '../');
+      // A note mark after a code fence, list or table would join its last line.
+      const glue = /(?:\x60{3,}|\|)$|(?:^|\n)(?:- |\d+\. )[^\n]*$/.test(text) ? '\n\n' : ' ';
+      return text + glue + '[' + notes.get(note) + ']';
     });
     if (notes.size)
       blocks.push('## Sources and limitations\n\n' + [...notes].map(([note, n]) => n + '. ' + note).join('\n'));

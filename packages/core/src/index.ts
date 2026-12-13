@@ -21,3 +21,4 @@ export * from './pipeline/update.js';
 export * from './pipeline/jobs.js';
 export * from './pipeline/package-info.js';
 export * from './pipeline/timeline.js';
+export * from './pipeline/readme-guide.js';

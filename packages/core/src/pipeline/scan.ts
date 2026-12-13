@@ -1,4 +1,5 @@
 import { packageFacts } from './package-info.js';
+import { README_RUN_ID, readmeFacts } from './readme-guide.js';
 import { join } from 'node:path';
 import {
   DocKunError,
@@ -155,7 +156,9 @@ export async function executeScan(ws: Workspace, planned: PlanResult, opts: { no
   // Re-indexing a snapshot replaces its deterministic claims (analyzer output may change between versions).
   store.deleteClaimsByRun(snapshot.id, DETERMINISTIC_RUN_ID);
   store.deleteClaimsByRun(snapshot.id, 'deterministic:package/1');
+  store.deleteClaimsByRun(snapshot.id, README_RUN_ID);
   verified.push(...packageFacts(store,snapshot.id));
+  verified.push(...readmeFacts(store, snapshot, now));
   storeVerified(store, verified);
   const counts = { observed: 0, inferred: 0, unverified: 0, rejected: 0 };
   for (const v of verified) counts[v.claim.status]++;

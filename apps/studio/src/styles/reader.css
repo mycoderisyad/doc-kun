@@ -104,6 +104,74 @@
 .reader .code {
   margin-top: 0.75rem;
 }
+/* Paragraph content: lists, tables, links and command boxes written the same way as the exports. */
+.reader ul,
+.reader ol {
+  margin: 0.875rem 0;
+  padding-left: 1.25rem;
+}
+.reader ul {
+  list-style: disc;
+}
+.reader ol {
+  list-style: decimal;
+}
+.reader li {
+  margin: 0.375rem 0;
+  padding-left: 0.125rem;
+}
+.reader li::marker {
+  color: var(--muted);
+}
+.reader .code + p,
+.reader p + .code {
+  margin-top: 0.75rem;
+}
+.reader .code {
+  margin-bottom: 1.25rem;
+}
+.guide-body .code pre {
+  max-height: none;
+}
+.prose-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+.prose-link:hover {
+  text-decoration-color: currentColor;
+}
+.prose-table {
+  margin: 1rem 0 0.5rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.prose-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.prose-table th,
+.prose-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.prose-table th {
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 500;
+}
+.prose-table tr:last-child td {
+  border-bottom: 0;
+}
+.prose-note {
+  margin-top: 0.25rem;
+}
 .reader .pager {
   margin-top: 2rem;
 }
@@ -303,4 +371,7 @@
     padding-top: 0;
     border-top: 0;
   }
+}
+.prose-table td code {
+  white-space: nowrap;
 }

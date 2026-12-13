@@ -7,6 +7,7 @@ import {
   type GraphNode,
 } from '@doc-kun/contracts';
 import { languageOf } from '../ingestion/policy.js';
+import { README_RUN_ID, parseReadme, readmeBlockEvidence } from './readme-guide.js';
 import type { Workspace } from './workspace.js';
 
 const PUBLISHABLE = new Set(['observed', 'inferred']);
@@ -153,10 +154,13 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
     [],
     [],
   );
+  // --- Developer: the README's own chapters (installation, configuration, commands …), in its order.
+  const guide = readmeChapters(store, snapshotId, devClaims);
+  for (const chapter of guide) sections.push(chapter);
   make(
     'developer',
     'dev:01-setup',
-    'Getting started',
+    guide.length ? 'Setup at a glance' : 'Getting started',
     [...onboarding, ...requirements, ...instructions, ...scripts],
     [],
     ['path:package.json'],
@@ -452,6 +456,90 @@ export function composeSections(ws: Workspace, snapshotId: string, additional: C
   }
 
   return sections;
+}
+
+/**
+ * One developer chapter per README chapter. Prose blocks cite the observed README claims for their
+ * lines; code blocks cite their own README evidence, so commands appear in a code box exactly as
+ * the README writes them. A block whose claim or evidence is missing (redacted, rejected) is left out.
+ */
+function readmeChapters(store: Workspace['store'], snapshotId: string, devClaims: Claim[]): DocSection[] {
+  const snapshot = store.getSnapshot(snapshotId);
+  const content = snapshot ? store.readFileText(snapshotId, 'README.md') : null;
+  if (!snapshot || !content) return [];
+  const byEvidence = new Map<string, Claim[]>();
+  for (const c of devClaims) {
+    if (c.generatedByRunId !== README_RUN_ID || c.status !== 'observed' || !c.evidenceIds[0]) continue;
+    byEvidence.set(c.evidenceIds[0], [...(byEvidence.get(c.evidenceIds[0]) ?? []), c]);
+  }
+  if (!byEvidence.size) return [];
+  const out: DocSection[] = [];
+  for (const chapter of parseReadme(content)) {
+    const blocks: DocBlock[] = [];
+    const claimIds: string[] = [];
+    let pending: string | undefined;
+    for (const block of chapter.blocks) {
+      const id = readmeBlockEvidence(snapshot, content, block, snapshot.createdAt).id;
+      const heading = block.heading ?? pending;
+      if (block.kind === 'code') {
+        if (!store.getEvidence(id)) {
+          pending = heading;
+          continue;
+        }
+        blocks.push({ kind: 'code', evidenceId: id, language: block.language, ...(heading ? { heading } : {}) });
+        pending = undefined;
+        continue;
+      }
+      const claims = (byEvidence.get(id) ?? []).sort((a, b) => a.localId.localeCompare(b.localId));
+      if (!claims.length) {
+        pending = heading;
+        continue;
+      }
+      claims.forEach((c, i) => {
+        blocks.push({ kind: 'paragraph', claimIds: [c.id], text: c.statement, ...(i === 0 && heading ? { heading } : {}) });
+        claimIds.push(c.id);
+      });
+      pending = undefined;
+    }
+    if (!claimIds.length) continue;
+    const stableKey = 'dev:guide:' + chapter.slug;
+    if (out.some((s) => s.stableKey === stableKey)) continue;
+    out.push({
+      id: stableId('sec', { snapshotId, stableKey }),
+      snapshotId,
+      stableKey,
+      audience: 'developer',
+      title: chapter.title,
+      claimIds,
+      blocks,
+      dependencyIds: ['path:README.md'],
+      publicationState: 'verified',
+    });
+  }
+  return out;
+}
+
+/**
+ * Reading order of developer chapters: overview, the README's chapters in README order, setup,
+ * features, reference chapters, modules. The store lists sections by key, so callers re-order here.
+ */
+export function orderDeveloperSections<T extends Pick<DocSection, 'stableKey' | 'snapshotId'>>(store: Workspace['store'], sections: T[]): T[] {
+  const readme = new Map<string, number>();
+  const snapshotId = sections[0]?.snapshotId;
+  const content = snapshotId ? store.readFileText(snapshotId, 'README.md') : null;
+  if (content) parseReadme(content).forEach((c, i) => readme.has('dev:guide:' + c.slug) || readme.set('dev:guide:' + c.slug, i));
+  const rank = (key: string) =>
+    key === 'dev:00-overview' ? 0
+    : key.startsWith('dev:guide:') ? 1
+    : key.startsWith('dev:0') && !key.startsWith('dev:03-') ? 2
+    : key.startsWith('dev:feature:') ? 3
+    : key.startsWith('dev:module:') ? 5
+    : 4;
+  return [...sections].sort(
+    (a, b) =>
+      rank(a.stableKey) - rank(b.stableKey) ||
+      (readme.get(a.stableKey) ?? Infinity) - (readme.get(b.stableKey) ?? Infinity),
+  );
 }
 
 export function buildSections(ws: Workspace, snapshotId: string): DocSection[] {

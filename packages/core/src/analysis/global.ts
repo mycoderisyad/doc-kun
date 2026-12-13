@@ -3,7 +3,7 @@ import { DocKunError, type ClaimCandidate, type Evidence, type Snapshot } from '
 import { spanEvidence, evidenceKindForPath } from '../ingestion/scan.js';
 import type { Store } from '../store/store.js';
 
-export const GLOBAL_PROMPT_VERSION = 'global-analysis/5';
+export const GLOBAL_PROMPT_VERSION = 'global-analysis/6';
 export const GLOBAL_SCHEMA_VERSION = 'global-candidates/2';
 
 export const SYSTEM_BASELINE = [
@@ -21,7 +21,7 @@ export const GLOBAL_TASK = [
   'Each claim is one paragraph of 2-5 natural sentences about a single idea: say what happens, then why it matters or how it connects to the next part. Write for a reader who has not opened the code yet. Prefer plain verbs over jargon; name a file or symbol only when the reader needs it to find the code.',
   'Use localId prefixes intro-, setup-, flow-, example-, check- followed by a zero-padded sequence number. The guide is read in that order:',
   '   - intro-: the problem the project solves, who uses it and the main parts. Name where the source lives, the license, and any documented links (repository, releases, downloads, homepage or production URL), each copied from the records.',
-  '   - setup-: prerequisites with their versions, installing, configuring and the first run, then how to build and run the tests. Quote commands in backticks exactly as a README, other documentation or a package manifest shows them, and cite those lines.',
+  '   - setup-: prerequisites with their versions, installing, configuring and the first run, then how to build and run the tests. Quote commands in backticks exactly as a README, other documentation or a package manifest shows them, and cite those lines. Give each command its own claim that ends with a colon and the command, for example: Install the dependencies from the repository root: `pnpm install`',
   '   - flow-: how the system works end to end. Follow one piece of work through the modules that handle it, one paragraph per hand-off, citing a range in each file involved.',
   '   - example-: concrete runs from tests, with their exact inputs and expected outputs.',
   '   - check-: how to verify a change, known limitations and troubleshooting that the records document.',

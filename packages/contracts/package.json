@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./timeline": { "source": "./src/timeline.ts", "types": "./dist/timeline.d.ts", "import": "./dist/timeline.js" },
+    "./prose": { "source": "./src/prose.ts", "types": "./dist/prose.d.ts", "import": "./dist/prose.js" },
     ".": {
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",

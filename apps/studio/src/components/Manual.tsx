@@ -1,11 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { ManualPreview } from '@doc-kun/contracts';
+import type { ExportRecord, ManualPreview } from '@doc-kun/contracts';
 import { api } from '../api';
 
 export function Manual({ snapshotId }: { snapshotId: string }) {
   const [book, setBook] = useState<ManualPreview>();
   const [failed, setFailed] = useState(false);
+  const [files, setFiles] = useState<ExportRecord[]>([]);
+  useEffect(() => {
+    let live = true;
+    void api
+      .fetchExports(snapshotId)
+      .then(({ exports }) => {
+        if (!live) return;
+        // Newest first: keep the latest published file per format.
+        const latest = new Map<string, ExportRecord>();
+        for (const e of exports)
+          if (e.audience === 'user' && e.state === 'published' && (e.format === 'pdf' || e.format === 'docx') && !latest.has(e.format))
+            latest.set(e.format, e);
+        setFiles([...latest.values()]);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [snapshotId]);
   useEffect(() => {
     let live = true;
     void api
@@ -59,6 +78,11 @@ export function Manual({ snapshotId }: { snapshotId: string }) {
             {book.clientName && book.clientName + ' · '}
             {book.locale} · {book.version}
           </span>
+          {files.map((f) => (
+            <a key={f.id} className="btn sm" href={api.exportDownloadUrl(f.id)} download>
+              Download {f.format.toUpperCase()}
+            </a>
+          ))}
         </div>
       </header>
       {book.chapters.map((chapter, i) => (

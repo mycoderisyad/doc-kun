@@ -47,6 +47,10 @@ export const GraphQuery = z.strictObject({
   status: ClaimStatus.optional(),
 });
 
+export const ExportParams = z.strictObject({
+  exportId: z.string().regex(/^exp_[0-9a-z]{6,64}$/, 'expected exp_ id'),
+});
+
 export const ExportsQuery = z.strictObject({
   snapshotId: SnapshotId.optional(),
 });

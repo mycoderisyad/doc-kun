@@ -19,6 +19,44 @@ import {
 } from 'docx';
 import type { Images } from './assets.js';
 import type { Guide, Reference } from './model.js';
+import { parseProse, type Inline } from '@doc-kun/contracts';
+
+function runs(parts: Inline[]) {
+  return parts.map((p) =>
+    p.kind === 'link'
+      ? new ExternalHyperlink({ link: p.href, children: [new TextRun({ text: p.text, style: 'Hyperlink' })] })
+      : new TextRun({ text: p.text, ...(p.kind === 'code' ? { font: 'Consolas' } : {}), ...(p.kind === 'strong' ? { bold: true } : {}) }),
+  );
+}
+
+/** Paragraphs for one documentation paragraph: links stay links, a command gets its own monospace line. */
+function prose(text: string, lead: TextRun[] = []) {
+  const out: Paragraph[] = [];
+  for (const b of parseProse(text)) {
+    const first = out.length ? [] : lead;
+    switch (b.kind) {
+      case 'paragraph':
+        out.push(new Paragraph({ children: [...first, ...runs(b.inline)] }));
+        break;
+      case 'command':
+        out.push(
+          new Paragraph({ children: [...first, ...runs(b.lead)], keepNext: true }),
+          new Paragraph({ children: [new TextRun({ text: b.command, font: 'Consolas' })], indent: { left: 360 } }),
+        );
+        break;
+      case 'list':
+        b.items.forEach((item, i) =>
+          out.push(new Paragraph({ children: [...(i ? [] : first), new TextRun(b.ordered ? i + 1 + '. ' : '• '), ...runs(item)], indent: { left: 360 } })),
+        );
+        break;
+      case 'table':
+        for (const row of [b.head, ...b.rows])
+          out.push(new Paragraph({ children: row.flatMap((cell, i) => [...(i ? [new TextRun(' · ')] : []), ...runs(cell)]) }));
+        break;
+    }
+  }
+  return out;
+}
 
 function refs(items: Reference[]) {
   return items.map(
@@ -96,17 +134,13 @@ export async function word(guide: Guide, images: Images) {
         case 'paragraph':
           if(block.heading)body.push(new Paragraph({text:block.heading,heading:HeadingLevel.HEADING_2,keepNext:true}));
           body.push(
-            new Paragraph({
-              children: [
-                ...(block.inferred ? [new TextRun({ text: 'Inferred · ', bold: true })] : []),
-                new TextRun(block.text),
-              ],
-            }),
+            ...prose(block.text, block.inferred ? [new TextRun({ text: 'Inferred · ', bold: true })] : []),
             ...block.limitations.map(text),
             ...refs(block.refs),
           );
           break;
         case 'code':
+          if (block.heading) body.push(new Paragraph({ text: block.heading, heading: HeadingLevel.HEADING_2, keepNext: true }));
           body.push(
             ...block.text
               .split(/\r?\n/)

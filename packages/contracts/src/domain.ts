@@ -175,7 +175,7 @@ export type GraphEdge = z.infer<typeof GraphEdge>;
 
 export const DocBlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('paragraph'), heading:z.string().min(1).max(120).optional(), claimIds: z.array(ClaimId).min(1), text: z.string().min(1) }),
-  z.strictObject({ kind: z.literal('code'), evidenceId: EvidenceId, language: z.string().min(1).max(32) }),
+  z.strictObject({ kind: z.literal('code'), heading: z.string().min(1).max(120).optional(), evidenceId: EvidenceId, language: z.string().min(1).max(32) }),
   z.strictObject({ kind: z.literal('steps'), journeyId: idSchema('jrn'), stepIds: z.array(z.string().min(1)).min(1) }),
   z.strictObject({ kind: z.literal('asset'), assetId: idSchema('asset'), alt: z.string().min(1), caption: z.string() }),
   z.strictObject({ kind: z.literal('graph'), nodeIds: z.array(NodeId), edgeIds: z.array(EdgeId) }),

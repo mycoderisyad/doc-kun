@@ -17,7 +17,7 @@ export type Diagram = {
 };
 export type Block =
   | { kind: 'paragraph'; heading?:string; text: string; inferred: boolean; limitations: string[]; refs: Reference[] }
-  | { kind: 'code'; text: string; language: string; refs: Reference[] }
+  | { kind: 'code'; heading?: string; text: string; language: string; refs: Reference[] }
   /** `numbers` holds each item's position in its journey, matching `step` on capture blocks. */
   | { kind: 'steps'; items: string[]; numbers: number[] }
   /** `step` and `result` tie a capture to its instruction so print can place it beside that step. */
@@ -143,7 +143,7 @@ export function prepare(bundle: RenderBundle) {
         if (!developer) return;
         const text = evidence.get(block.evidenceId)?.excerpt;
         if (!text) return skip('Withheld code without an excerpt.');
-        return { kind: block.kind, text, language: block.language, refs: refs([block.evidenceId]) };
+        return { kind: block.kind, ...(block.heading ? { heading: block.heading } : {}), text, language: block.language, refs: refs([block.evidenceId]) };
       }
       case 'steps': {
         const journey = journeys.get(block.journeyId);

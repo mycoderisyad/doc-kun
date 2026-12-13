@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import type { SectionsResponse, SnapshotOverview } from '../api';
 import { StateBadge } from './StatusBadge';
 import { usePage } from './Pager';
+import { Prose } from './Prose';
 
 export function chapterFor(sections: DocSection[], subject: string) {
   const key = subject.startsWith('symbol:') ? 'module:' + subject.slice(7).split('#')[0] : subject;
@@ -72,7 +73,25 @@ export function Chapter({
       setCopy('Copy failed. Select the text to copy.');
     }
   }
-  const outline = page.items.filter((c, i) => !i || category(page.items[i - 1]!) !== category(c));
+  const guide = section.stableKey.startsWith('dev:guide:');
+  const outline = guide ? [] : page.items.filter((c, i) => !i || category(page.items[i - 1]!) !== category(c));
+  const guideOutline = guide
+    ? section.blocks.flatMap((b, i) =>
+        (b.kind === 'paragraph' || b.kind === 'code') && b.heading ? [{ id: 'block-' + section.id + '-' + i, title: b.heading }] : [],
+      )
+    : [];
+  const note = (claim: Claim, origin: string | undefined) => (
+    <button
+      type="button"
+      className="note-link"
+      aria-label={'Inspect evidence for claim ' + claim.id + ' · ' + claim.status + ' · ' + (origin ?? 'Source')}
+      title={claim.status + ' · ' + (origin ?? 'View evidence')}
+      onClick={() => inspect(claim.id)}
+    >
+      {section.claimIds.indexOf(claim.id) + 1}
+      {claim.status === 'inferred' ? '*' : ''}
+    </button>
+  );
   return (
     <div className="reading">
       <article className="reader">
@@ -101,7 +120,41 @@ export function Chapter({
             <p>An asterisk (*) marks an interpretation. Select a reference number to check the source.</p>
           </div>
         )}
-        {page.items.map((claim, i) => {
+        {guide && (
+          <div className="guide-body">
+            {section.blocks.map((b, i) => {
+              const heading = (b.kind === 'paragraph' || b.kind === 'code') && b.heading ? (
+                <h3 id={'block-' + section.id + '-' + i}>{b.heading}</h3>
+              ) : null;
+              if (b.kind === 'code') {
+                const ev = data.evidenceById[b.evidenceId];
+                return (
+                  ev && (
+                    <div key={i}>
+                      {heading}
+                      <div className="code">
+                        <div className="code-head">{b.language}</div>
+                        <pre>{ev.excerpt}</pre>
+                      </div>
+                    </div>
+                  )
+                );
+              }
+              if (b.kind !== 'paragraph') return null;
+              const claim = data.claimsById[b.claimIds[0] ?? ''];
+              if (!claim) return null;
+              const locator = data.evidenceById[claim.evidenceIds[0] ?? '']?.locator;
+              const origin = locator?.path ? locator.path + (locator.lineStart ? ':' + locator.lineStart : '') : undefined;
+              return (
+                <div key={i}>
+                  {heading}
+                  <Prose text={claim.statement} tail={note(claim, origin)} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {!guide && page.items.map((claim, i) => {
           const prior = page.items[i - 1];
           const locator = data.evidenceById[claim.evidenceIds[0] ?? '']?.locator;
           const origin = locator?.path
@@ -111,28 +164,12 @@ export function Chapter({
           return (
             <div key={claim.id}>
               {(!prior || category(prior) !== category(claim)) && <h3 id={'topic-' + claim.id}>{category(claim)}</h3>}
-              <p>
-                {claim.statement
-                  .split(/(`[^`]+`)/g)
-                  .map((part, j) => (j % 2 ? <code key={j}>{part.slice(1, -1)}</code> : part))}{' '}
-                <button
-                  type="button"
-                  className="note-link"
-                  aria-label={
-                    'Inspect evidence for claim ' + claim.id + ' · ' + claim.status + ' · ' + (origin ?? 'Source')
-                  }
-                  title={claim.status + ' · ' + (origin ?? 'View evidence')}
-                  onClick={() => inspect(claim.id)}
-                >
-                  {section.claimIds.indexOf(claim.id) + 1}
-                  {claim.status === 'inferred' ? '*' : ''}
-                </button>
-              </p>
+              <Prose text={claim.statement} tail={note(claim, origin)} />
             </div>
           );
         })}
-        {page.controls}
-        {!!source.length && (
+        {!guide && page.controls}
+        {!guide && !!source.length && (
           <details open={section.stableKey.startsWith('dev:03-example-')}>
             <summary>Source excerpts ({source.length})</summary>
             {source.map((b) => {
@@ -152,6 +189,16 @@ export function Chapter({
         )}
       </article>
       <aside className="rail" aria-label="Chapter tools">
+        {guideOutline.length > 1 && (
+          <div className="rail-links">
+            <strong className="rail-title">On this page</strong>
+            {guideOutline.map((h) => (
+              <button key={h.id} type="button" onClick={() => document.getElementById(h.id)?.scrollIntoView({ block: 'start' })}>
+                {h.title}
+              </button>
+            ))}
+          </div>
+        )}
         {outline.length > 1 && (
           <div className="rail-links">
             <strong className="rail-title">On this page</strong>

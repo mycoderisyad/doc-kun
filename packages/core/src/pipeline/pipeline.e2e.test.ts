@@ -113,6 +113,19 @@ describe('scan → capture → sections → export on the inventory fixture', ()
     const dev = sections.filter((s) => s.audience === 'developer');
     expect(dev.map((s) => s.stableKey)).toEqual(expect.arrayContaining(['dev:architecture', 'dev:ui', 'dev:tests', 'dev:history', 'dev:module:src/inventory.ts', 'dev:module:src/lib/format.ts']));
     expect(sections.some((s) => s.audience === 'agent')).toBe(true);
+    // The README's own chapter: its command block as code, then its prose, each with README evidence.
+    const guide = dev.find((s) => s.stableKey === 'dev:guide:getting-started');
+    expect(guide?.title).toBe('Getting started');
+    expect(guide?.blocks[0]?.kind).toBe('code');
+    expect(guide?.blocks.slice(1).every((b) => b.kind === 'paragraph')).toBe(true);
+    const code = guide?.blocks[0];
+    expect(code?.kind === 'code' && ws.store.getEvidence(code.evidenceId)?.excerpt).toBe('pnpm install\npnpm dev');
+    const prose = guide?.blocks.find((b) => b.kind === 'paragraph' && b.text.includes('pnpm test:e2e'));
+    const claim = prose?.kind === 'paragraph' ? ws.store.getClaim(prose.claimIds[0]!) : null;
+    expect(claim).toMatchObject({ status: 'observed', subjectId: 'path:README.md', generatedByRunId: 'deterministic:readme/1' });
+    expect(claim?.statement).toContain('`pnpm test:e2e`');
+    expect(ws.store.getEvidence(claim!.evidenceIds[0]!)?.locator).toMatchObject({ path: 'README.md', lineStart: expect.any(Number) });
+    expect(dev.findIndex((s) => s.stableKey === 'dev:guide:getting-started')).toBe(1);
   });
 
   it('keeps user bundles free of internal evidence and source paths', () => {

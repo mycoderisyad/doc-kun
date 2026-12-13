@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { z } from 'zod';
 import {
   DocKunError,
+  sha256,
   UpdatePlan,
   canonicalHash,
   type Audience,
@@ -22,6 +23,7 @@ import {
   applyUpdate,
   buildSections,
   composeSections,
+  orderDeveloperSections,
   packageFacts,
   timeline,
   previewManual,
@@ -52,6 +54,7 @@ import {
   ClaimParams,
   ClaimsQuery,
   ExportBody,
+  ExportParams,
   ExportsQuery,
   GraphQuery,
   GenerateBody,
@@ -77,6 +80,12 @@ import {
   resolveSafeLocalSource,
   verifySessionToken,
 } from './security.js';
+
+/** Single-file export formats Studio can download; HTML and Markdown are folders. */
+const DOWNLOAD_TYPES: Partial<Record<Format, string>> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
 
 export interface ServerOptions {
   /** Workspace root to open (used if `workspace` is not already provided). */
@@ -407,7 +416,7 @@ export function createServer(opts: ServerOptions): ServerInstance {
       ? [] : packageFacts(ws.store,snapshotId).map(x=>x.claim).filter(c=>!ws.store.getClaim(c.id));
     const legacy = extra.length > 0 || !stored.some(s => s.stableKey === 'dev:00-overview');
     const states = new Map(stored.map(s => [s.stableKey, s.publicationState]));
-    const sections = (legacy ? composeSections(ws, snapshotId, extra) : stored)
+    const sections = orderDeveloperSections(ws.store, legacy ? composeSections(ws, snapshotId, extra) : stored)
       .filter(s => !audience || s.audience === audience)
       .map(s => ({...s, publicationState: states.get(s.stableKey) ?? s.publicationState}));
     const claimMap = new Map<string, Claim>();
@@ -625,6 +634,34 @@ export function createServer(opts: ServerOptions): ServerInstance {
       .filter((e) => projectSnapIds.has(e.snapshotId))
       .reverse();
     return { exports: exportsList };
+  });
+
+  // A recorded, published PDF or DOCX export as a download. The path comes from the export record,
+  // never from the request; it must stay inside the output root and still match the recorded hash.
+  app.get('/api/exports/:exportId/download', async (request, reply) => {
+    const { exportId } = parseInput(ExportParams, request.params);
+    const record = ws.store.listExports().find((e) => e.id === exportId);
+    if (!record || !ws.store.listSnapshots(ws.project.id).some((s) => s.id === record.snapshotId)) {
+      throw new DocKunError('not_found', `Unknown export ${exportId}`);
+    }
+    const type = DOWNLOAD_TYPES[record.format];
+    if (!type) throw new DocKunError('unsupported', `A ${record.format} export is a folder; open it from ${ws.config.outputDir}.`);
+    if (record.state !== 'published') throw new DocKunError('conflict', `Export ${exportId} is ${record.state}.`);
+    const root = resolve(ws.root, ws.config.outputDir);
+    const candidate = resolve(root, ...record.artifactPath.split('/'));
+    if (!existsSync(root) || !candidate.startsWith(realpathSync(root) + sep) || !existsSync(candidate)) {
+      throw new DocKunError('not_found', 'The exported file is no longer on disk.');
+    }
+    const file = realpathSync(candidate);
+    if (!file.startsWith(realpathSync(root) + sep)) throw new DocKunError('invalid_input', 'Export path escapes the output root.');
+    const bytes = readFileSync(file);
+    if (sha256(bytes) !== record.artifactHash) throw new DocKunError('conflict', 'The exported file changed after it was recorded. Export again.');
+    const name = file.slice(file.lastIndexOf(sep) + 1).replace(/[^\w.-]/g, '_');
+    return reply
+      .type(type)
+      .header('Content-Disposition', `attachment; filename="${name}"`)
+      .header('Cache-Control', 'no-store')
+      .send(bytes);
   });
 
   app.get('/api/update-plans', async () => {

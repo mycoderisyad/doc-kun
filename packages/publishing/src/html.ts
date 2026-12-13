@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Block, Diagram, Reference, View } from './model.js';
 import { css, script } from './site.js';
+import { proseHtml } from './prose.js';
+import { proseText } from '@doc-kun/contracts';
 
 export const escape = (s: string) =>
   s
@@ -49,7 +51,7 @@ export function html(v: View) {
   function render(b: Block) {
     switch (b.kind) {
       case 'paragraph': {
-        const prose = escape(b.text).replace(/`([^`]+)`/g, '<code>$1</code>');
+
         const notes = b.limitations.map((t) => '<small>' + escape(t) + '</small>').join(' ') + sources(b.refs);
         const detail = !notes
           ? notes
@@ -60,15 +62,12 @@ export function html(v: View) {
               '</details>';
         return (
           (b.heading ? '<h3>' + escape(b.heading) + '</h3>' : '') +
-          '<p>' +
-          (b.inferred ? '<strong>Inferred</strong> · ' : '') +
-          prose +
-          '</p>' +
+          proseHtml(b.text, { lead: b.inferred ? '<strong>Inferred</strong> · ' : '' }) +
           detail
         );
       }
       case 'code':
-        return `<pre><code>${escape(b.text)}</code></pre>${sources(b.refs)}`;
+        return `${b.heading ? '<h3>' + escape(b.heading) + '</h3>' : ''}<pre data-language="${escape(b.language)}"><code>${escape(b.text)}</code></pre>${sources(b.refs)}`;
       case 'steps':
         return '<ol>' + b.items.map((t) => '<li>' + escape(t) + '</li>').join('') + '</ol>';
       case 'graph':
@@ -86,8 +85,9 @@ export function html(v: View) {
       ...c.blocks.flatMap((b) => {
         switch (b.kind) {
           case 'code':
+            return [b.heading ?? '', b.text];
           case 'paragraph':
-            return [b.text];
+            return [b.heading ?? '', proseText(b.text)];
           case 'steps':
             return b.items;
           case 'asset':

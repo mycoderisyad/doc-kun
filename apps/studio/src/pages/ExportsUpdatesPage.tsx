@@ -190,6 +190,7 @@ export function ExportsUpdatesPage({
                     <th>Artifact path</th>
                     <th>Snapshot</th>
                     <th>Hash</th>
+                    <th>File</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -203,6 +204,15 @@ export function ExportsUpdatesPage({
                       <td className="mono">{exp.artifactPath}</td>
                       <td className="mono">{exp.snapshotId}</td>
                       <td className="mono">{exp.artifactHash.slice(0, 12)}</td>
+                      <td>
+                        {exp.state === 'published' && (exp.format === 'pdf' || exp.format === 'docx') ? (
+                          <a className="link" href={api.exportDownloadUrl(exp.id)} download>
+                            Download {exp.format.toUpperCase()}
+                          </a>
+                        ) : (
+                          <span className="quiet">Folder</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
